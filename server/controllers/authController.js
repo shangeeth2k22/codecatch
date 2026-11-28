@@ -34,3 +34,33 @@ export const signup = async (req , res) => {
     }
 };
 
+export const login = async (req,res) => {
+    try{
+        const { email , password } = req.body;
+
+        if(!email || !password) {
+            return res.status(400).json({message : "Please fill in all fields"});
+        }
+
+        const user = await User.findOne({email : email.trim().toLowerCase()});
+
+        if(!user || !user.passwordHash){
+            return res.status(401).json({message : "Email or password is wrong"});
+        }
+
+        const correct = await bcrypt.compare(password , user.passwordHash);
+
+        if(!correct){
+            return res.status(401).json({ message : "Email or password is wrong"});
+        }
+
+        res.json({token : makeToken(user._id) , user : publicUser(user)});
+    }
+    catch(err) {
+        res.status(500).json({ message : "Something went wrong"})
+    }
+}
+
+export const me = (req,res) =>{
+    res.json({user : publicUser(req.user)});
+};

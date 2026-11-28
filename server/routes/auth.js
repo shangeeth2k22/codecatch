@@ -1,8 +1,20 @@
 import express from "express";
-import { signup } from "../controllers/authController.js";
+import { signup , login , me } from "../controllers/authController.js";
+import { protect } from "../middleware/protect.js";
+import rateLimit from "express-rate-limit";
 
 const router = express.Router();
 
-router.post("/signup" , signup);
+const authLimiter = rateLimit({
+    windowMs : 15*60*1000 ,
+    limit : 10,
+    message : { message : "Too many tries. Please wait 15 minutes"},
+    standardHeaders : "draft-7",
+    legacyHeaders : false
+});
+
+router.post("/signup" , authLimiter, signup);
+router.post("/login", authLimiter ,login);
+router.get("/me", protect,me)
 
 export default router;
