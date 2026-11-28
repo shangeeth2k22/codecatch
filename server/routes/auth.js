@@ -1,5 +1,5 @@
 import express from "express";
-import { signup , login , me } from "../controllers/authController.js";
+import { signup , login , me , googleLogin } from "../controllers/authController.js";
 import { protect } from "../middleware/protect.js";
 import rateLimit from "express-rate-limit";
 
@@ -15,6 +15,7 @@ const authLimiter = rateLimit({
 
 router.post("/signup" , authLimiter, signup);
 router.post("/login", authLimiter ,login);
+router.post("/google",authLimiter, googleLogin);
 router.get("/me", protect,me)
 
 export default router;
