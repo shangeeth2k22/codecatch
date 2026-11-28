@@ -1,7 +1,7 @@
-import { defineconfig } from "vite";
-import react from "@vite/plugin-react";
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-export default defineconfig({
+export default defineConfig({
   plugins : [ react() , tailwindcss()],
 });
