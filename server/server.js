@@ -1,0 +1,22 @@
+import express from "express";
+import mongoose from "mongoose";
+import cors from "cors";
+import helmet from "helmet";
+import dotenv from "dotenv";
+
+dotenv.config();
+const app = express();
+
+app.use(helmet());
+app.use(cors({origin: process.env.CLIENT_URL}));
+app.use(express.json());
+
+app.get("/api/health" , (req,res)=> res.json({status : "ok"}));
+
+mongoose
+   .connect(process.env.MONGO_URI)
+   .then(()=>{
+    console.log("MongoDB connected");
+    app.listen(process.env.PORT , ()=> console.log(`Server on port ${process.env.PORT}`));
+   })
+   .catch((err)=> console.log("MongoDB error:" , err.message));
