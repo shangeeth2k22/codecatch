@@ -1,14 +1,26 @@
-import { useEffect, useState } from "react";
-import api from "./api/client";
+import { useAuth } from "./context/AuthContext";
 
-export default function App(){
-  const [status , setStatus] = useState("checking...");
+export default function App() {
+  const { user , loading , login ,logout} = useAuth();
 
-  useEffect(() =>{
-    api.get("/health")
-     .then((res)=> setStatus(JSON.stringify(res.data)))
-     .catch(() => setStatus("cannot reach server"));
-  },[]);
+  if(loading){
+    return <p className="p-8">Loading...</p>
+  }
 
-  return <h1 className="text-2xl p-8">Server : {status}</h1>
+  return(
+    <div className="p-8 space-y-4">
+        <p>User : { user? user.name : "noboby"}</p>
+        <button
+         className="bg-purple-600 text-white px-4 py-2 rounded"
+         onClick={() =>
+           login("YOUR_EMAIL", "YOUR_PASSWORD").catch((err)=>
+          console.log(err.response?.data?.message))
+         }>
+          Test login
+        </button>
+        <button className="border px-4 py-2 rounded ml-2" onClick={logout}>
+          Logout
+        </button>
+    </div>
+  );
 }
