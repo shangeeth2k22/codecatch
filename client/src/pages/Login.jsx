@@ -1,8 +1,52 @@
-import { Link } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import Logo from "../components/Logo";
 import eyeIcon from "../assets/eye.svg";
+import { useState } from "react";
+import { useAuth } from "../context/AuthContext";
+import eyeOffIcon from "../assets/eye-off.svg"
+
 
 export default function Login(){
+    const { user , login} = useAuth();
+    const navigate = useNavigate();
+
+    const [email , setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [showPassword , setShowPassword] = useState(false);
+    const [error , setError] = useState("");
+    const [busy , setBusy] = useState(false);
+
+    if(user){
+        return <Navigate to="/" replace />
+    }
+
+    async function handleSubmit(e){
+        e.preventDefault();
+        setError("");
+
+        if(!email || !password){
+            setError("Please enter your email and password");
+            return;
+        }
+
+        setBusy(true);
+        try{
+            await login(email,password);
+            navigate("/");
+        }
+        catch(err){
+            setError(err.response?.data?.message || "Something went wrong. Please try again.");
+        }
+        finally{
+            setBusy(false);
+        }
+    }
+
+
+
+
+
+
     return(
         <div className="min-h-screen flex items-center justify-center px-4 py-12">
             <div className="w-full max-w-[440px] flex flex-col items-center gap-8">
@@ -15,13 +59,22 @@ export default function Login(){
                         <p className="text-muted">Log in to CodeCatch to check your code.</p>
                     </div>
 
-                    <form className="flex flex-col gap-5">
+                    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+
+                        {error && (
+                            <p className="rounded-xl bg-[#FEE4E2] text-[#912018] text-[15px] px-4 py-3">
+                                {error}
+                            </p>
+                        )}
+
                         <div className="flex flex-col gap-2">
                             <label htmlFor="email" className="text-[15px] font-medium">Email</label>
                             <input
                                 id = "email"
                                 type ="email"
                                 placeholder="you@example.com"
+                                value={email}
+                                onChange={(e)=> setEmail(e.target.value)}
                                 className="h-11 px-4 rounded-xl border border-line bg-white placeholder:text-muted focus:outline-none focus:border-primary"
                             />
                         </div>
@@ -31,24 +84,28 @@ export default function Login(){
                             <div className="relative">
                                 <input 
                                     id = "password"
-                                    type="password"
+                                    type={showPassword ? "text" : "password"}
                                     placeholder="Enter your password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
                                     className="w-full h-11 pl-4 pr-13 rounded-xl border border-line bg-white placeholder:text-muted focus:outline-none focus:border-primary" 
                                 />
                                 <button
                                     type ="button"
-                                    aria-label ="Show password"
+                                    aria-label ={showPassword ? "Hide password": "Show password"}
+                                    onClick={() => setShowPassword(!showPassword)}
                                     className="absolute right-1 top-0 w-11 h-11 flex items-center justify-center">
-                                        <img src={eyeIcon} alt="" className="w-5 h-5" />
+                                        <img src={showPassword ? eyeOffIcon : eyeIcon} alt="" className="w-5 h-5" />
                                 </button>
                             </div>
                         </div>
 
                         <button
                             type="submit"
-                            className="mt-1 h-12 rounded-full bg-primary text-white font-semibold shadow-[0_6px_14px_rgba(107,70,229,0.28)] hover:bg-primary-dark"
+                            disabled = {busy}
+                            className="mt-1 h-12 rounded-full bg-primary text-white font-semibold shadow-[0_6px_14px_rgba(107,70,229,0.28)] hover:bg-primary-dark disabled:opacity-60"
                         >
-                            Log in
+                            {busy? "Logging in..." : "Log in"}
                         </button>
                     </form>
 
