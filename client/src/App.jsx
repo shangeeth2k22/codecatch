@@ -1,26 +1,21 @@
-import { useAuth } from "./context/AuthContext";
+import {Routes , Route , Navigate} from "react-router-dom";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import Home from "./pages/Home";
+import ProtectedRoute from "./components/ProtectedRoute";
 
-export default function App() {
-  const { user , loading , login ,logout} = useAuth();
-
-  if(loading){
-    return <p className="p-8">Loading...</p>
-  }
-
+export default function App(){
   return(
-    <div className="p-8 space-y-4">
-        <p>User : { user? user.name : "noboby"}</p>
-        <button
-         className="bg-purple-600 text-white px-4 py-2 rounded"
-         onClick={() =>
-           login("YOUR_EMAIL", "YOUR_PASSWORD").catch((err)=>
-          console.log(err.response?.data?.message))
-         }>
-          Test login
-        </button>
-        <button className="border px-4 py-2 rounded ml-2" onClick={logout}>
-          Logout
-        </button>
-    </div>
-  );
+    <Routes>
+      <Route path="/login" element = {<Login />} />
+      <Route path="/signup" element = {<Signup />} />
+      <Route path="/" 
+        element = {
+          <ProtectedRoute>
+              <Home />
+          </ProtectedRoute>
+            } />
+      <Route path="*" element = {<Navigate to="/" />} />
+    </Routes>
+  )
 }
