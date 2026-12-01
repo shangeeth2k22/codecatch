@@ -4,11 +4,12 @@ import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import eyeIcon from "../assets/eye.svg"
 import eyeOffIcon from "../assets/eye-off.svg"
+import { GoogleLogin } from "@react-oauth/google";
 
 const inputClass = "h-11 px-4 rounded-xl border border-line bg-white placeholder:text-muted focus:outline-none focus:border-primary";
 
 export default function Signup(){
-    const { user, signup } = useAuth();
+    const { user, signup, googleLogin } = useAuth();
     const navigate = useNavigate();
 
     const [name , setName] = useState("");
@@ -53,6 +54,17 @@ export default function Signup(){
         }
         finally{
             setBusy(false);
+        }
+    }
+
+    async function handleGoogle(credentialResponse){
+        setError("");
+        try{
+            await googleLogin(credentialResponse.credential);
+            navigate("/");
+        }
+        catch(err){
+            setError(err.response?.data?.message || "Google login failed. Please try again");
         }
     }
 
@@ -145,6 +157,24 @@ export default function Signup(){
                             {busy ? "Creating account..." : "Create account"}
                         </button>
                     </form>
+
+                    {/* "or" divider */}
+                    <div className="flex items-center gap-3 text-sm text-muted">
+                        <div className="h-px flex-1 bg-line" />
+                        or
+                        <div className="h-px flex-1 bg-line" />
+                    </div>
+
+                    {/* Google button */}
+                    <div className="flex justify-center">
+                        <GoogleLogin
+                            onSuccess={handleGoogle}
+                            onError={() => setError("Google login failed. Please try again.")}
+                            text ="continue_with"
+                            shape ="pill"
+                            size ="large"
+                        />
+                    </div>
 
                     {/* Link to login*/}
                     <p className="text-center text-[15px] text-muted">

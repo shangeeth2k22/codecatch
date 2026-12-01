@@ -3,11 +3,12 @@ import Logo from "../components/Logo";
 import eyeIcon from "../assets/eye.svg";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import eyeOffIcon from "../assets/eye-off.svg"
+import eyeOffIcon from "../assets/eye-off.svg";
+import { GoogleLogin } from "@react-oauth/google";
 
 
 export default function Login(){
-    const { user , login} = useAuth();
+    const { user , login , googleLogin} = useAuth();
     const navigate = useNavigate();
 
     const [email , setEmail] = useState("");
@@ -39,6 +40,17 @@ export default function Login(){
         }
         finally{
             setBusy(false);
+        }
+    }
+
+    async function handleGoogle(credentialResponse) {
+        setError("");
+        try{
+            await googleLogin(credentialResponse.credential);
+            navigate("/");
+        }
+        catch(err){
+            setError(err.response?.data?.message || "Google login failed. Please try again.")
         }
     }
 
@@ -108,6 +120,23 @@ export default function Login(){
                             {busy? "Logging in..." : "Log in"}
                         </button>
                     </form>
+
+                    <div className="flex items-center gap-3 text-sm text-muted">
+                        <div className="h-px flex-1 bg-line" />
+                            or
+                        <div className="h-px flex-1 bg-line" />
+                    </div>
+
+                    {/* Google button */}
+                    <div className="flex justify-center">
+                        <GoogleLogin 
+                            onSuccess={handleGoogle}
+                            onError={()=> setError("Google login failed. Please try again.")}
+                            text="continue_with"
+                            shape="pill"
+                            size ="large"
+                        />
+                    </div>
 
                     <p className="text-center  text-[15px] text-muted">
                         Don't have an account?{" "}
