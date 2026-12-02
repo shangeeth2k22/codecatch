@@ -5,6 +5,7 @@ import helmet from "helmet";
 import dotenv from "dotenv";
 import authRoutes from "./routes/auth.js";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
+import comparisonRoutes from "./routes/comparisonRoutes.js"
 
 dotenv.config();
 const app = express();
@@ -15,6 +16,7 @@ app.use(express.json());
 
 app.get("/api/health" , (req,res)=> res.json({status : "ok"}));
 app.use("/api/auth", authRoutes);
+app.use("/api/comparisons", comparisonRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
