@@ -47,3 +47,19 @@ export const uploadFiles = async (req,res,next) => {
         next(err); // our httpError (400/413) or a database error → errorHandler
     }
 }
+
+// DELETE /api/comparisons/:id
+export const deleteComparison = async (req,res,next) => {
+    try{
+        const comparison = req.comparison;
+
+        await CodeFile.deleteMany({comparison : comparison._id});
+
+        await comparison.deleteOne();
+
+        res.json({message: "Comparison deleted"});
+    }
+    catch(err){
+        next(err);
+    }
+};
