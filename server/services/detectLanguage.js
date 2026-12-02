@@ -4,7 +4,7 @@ const EXTENSIONS = {
     ".h" : "cpp",
     ".hpp" : "cpp",
     ".java" : "java",
-    ".python" : "python"
+    ".py" : "python"
 };
 
 export function getLanguage(fileName){
