@@ -2,6 +2,7 @@ import Comparison from "../models/Comparison.js";
 import CodeFile from "../models/CodeFile.js";
 import { readUploads } from "../services/unzip.js";
 import { addLabels } from "../services/labels.js";
+import Pair from "../models/Pair.js";
 
 const ONE_HOUR = 60*60*1000;
 
@@ -52,6 +53,8 @@ export const uploadFiles = async (req,res,next) => {
 export const deleteComparison = async (req,res,next) => {
     try{
         const comparison = req.comparison;
+
+        await Pair.deleteMany({comparison : comparison._id});
 
         await CodeFile.deleteMany({comparison : comparison._id});
 
