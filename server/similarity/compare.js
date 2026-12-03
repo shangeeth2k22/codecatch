@@ -1,3 +1,5 @@
+import { K } from "./fingerprint.js";
+
 //compare: how similar are two files? (0 to 100 %)
 //Jaccard score = shared hashes / all different hashes x 100
 
@@ -21,4 +23,71 @@ export function score(printsA , printsB){
     }
 
     return Math.round((shared/all)*100);
+}
+
+// matchBlocks: which lines match?
+//Returns [{ aStart, aEnd, bStart, bEnd }], one for each copied block
+export function matchBlocks(printsA , printsB){
+    // Where is each hash in file B? hash -> [positions]
+    const whereInB = new Map();
+    printsB.forEach((p,j) => {
+        if(!whereInB.has(p.hash)){
+            whereInB.set(p.hash , []);
+        }
+        whereInB.get(p.hash).push(j);
+    });
+
+    // Pieces of B that are already inside a block (so no block is used twice)
+    const usedB = new Array(printsB.length).fill(false);
+
+    const blocks = [];
+
+    for(let i=0; i<printsA.length ; i++){
+        const positions = whereInB.get(printsA[i].hash);
+        if(!positions){
+            continue;    // this piece is not in B
+        }
+
+        // Find the longest run of matching pieces that starts here
+        let bestLen = 0;
+        let bestJ = -1;
+
+        for (const j of positions){
+            let len = 0 ;
+            while(
+                i + len < printsA.length &&
+                j + len < printsB.length &&
+                !usedB[ j + len] &&
+                printsA[i + len].hash === printsB[j+len].hash
+            ){
+                len++;
+            }
+            if(len > bestLen){
+                bestLen = len;
+                bestJ = j;
+            }
+        }
+        if(bestLen == 0){
+            continue;   // all its places in B are used already
+        }
+
+        blocks.push({
+            aStart : printsA[i].startLine,
+            aEnd : printsA[i + bestLen - 1].endLine,
+            bStart : printsB[bestJ].startLine,
+            bEnd : printsB[bestJ + bestLen -1].endLine
+        });
+
+        // Mark the B pieces that share tokens with this block as used
+        for( let x = bestJ - (K-1); x< bestJ + bestLen + K -1 ; x++){
+            if( x >=0 && x < printsB.length){
+                usedB[x] = true;
+            }
+        }
+
+        // Jump past this block's tokens in A (the loop adds 1 more)
+        i += bestLen - 1 + (K - 1);
+    }
+
+    return blocks;
 }
