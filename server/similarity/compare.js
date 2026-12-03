@@ -1,11 +1,13 @@
 import { K } from "./fingerprint.js";
+const MIN_PIECES= 6;  //A block must be at least 6 pieces (= 10 tokens, about one line of code).
 
 //compare: how similar are two files? (0 to 100 %)
 //Jaccard score = shared hashes / all different hashes x 100
 
-export function score(printsA , printsB){
-    const setA = new Set(printsA.map((p)=> p.hash));  //{1, 2, 3, 4}
-    const setB = new Set(printsB.map((p)=> p.hash));
+export function score(printsA , printsB, starter = new Set()){
+    // Keep only the hashes that are NOT in the starter code
+    const setA = new Set(printsA.map((p)=> p.hash).filter((h) => !starter.has(h)));  //{1, 2, 3, 4}
+    const setB = new Set(printsB.map((p)=> p.hash).filter((h) => !starter.has(h)));
 
     //Count the hashes that are in BOTH files
     let shared = 0;
@@ -27,7 +29,7 @@ export function score(printsA , printsB){
 
 // matchBlocks: which lines match?
 //Returns [{ aStart, aEnd, bStart, bEnd }], one for each copied block
-export function matchBlocks(printsA , printsB){
+export function matchBlocks(printsA , printsB, starter = new Set()){
     // Where is each hash in file B? hash -> [positions]
     const whereInB = new Map();
     printsB.forEach((p,j) => {
@@ -43,6 +45,9 @@ export function matchBlocks(printsA , printsB){
     const blocks = [];
 
     for(let i=0; i<printsA.length ; i++){
+        if(starter.has(printsA[i].hash)){
+            continue;
+        }
         const positions = whereInB.get(printsA[i].hash);
         if(!positions){
             continue;    // this piece is not in B
@@ -58,6 +63,7 @@ export function matchBlocks(printsA , printsB){
                 i + len < printsA.length &&
                 j + len < printsB.length &&
                 !usedB[ j + len] &&
+                !starter.has(printsA[i+len].hash) &&
                 printsA[i + len].hash === printsB[j+len].hash
             ){
                 len++;
@@ -67,8 +73,8 @@ export function matchBlocks(printsA , printsB){
                 bestJ = j;
             }
         }
-        if(bestLen == 0){
-            continue;   // all its places in B are used already
+        if(bestLen < MIN_PIECES){
+            continue;   // too small to be a copy
         }
 
         blocks.push({
