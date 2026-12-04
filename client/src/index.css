@@ -9,6 +9,8 @@
     --color-ink : #1F2140;
     --color-muted : #5B5F7A;
     --color-line : #D5D9E8;
+    --color-alert : #B23F35;
+    --color-clear : #2C7A52;
 
     --font-sans : "Inter", system-ui, sans-serif;
     --font-mono : "JetBrains Mono" , monospace;

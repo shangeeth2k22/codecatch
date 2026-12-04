@@ -3,6 +3,8 @@ import TopBar from "../components/TopBar";
 import { Link } from "react-router-dom";
 import plusIcon from "../assets/plus.svg";
 import arrowIcon from "../assets/arrow-right.svg";
+import alertIcon from "../assets/alert.svg";
+import checkIcon from "../assets/check-circle.svg";
 
 const fakeComparisons = [
     { _id: "1", name: "CO3265 Lab 3", language: "cpp", fileCount: 45, redGroupCount: 2, createdAt: "2026-11-27" },
@@ -42,10 +44,11 @@ function ComparisonCard({c}) {
                 </span> 
             </div>
             <span
-                className={`self-start px-3 py-1.5 rounded-full text-sm font-semibold ${
-                    hasGroups ? "bg-red-100 text-red-800" : "bg-green-100 text-green-800"
+                className={`self-start inline-flex items-center gap-1.5 text-sm font-semibold ${
+                    hasGroups ? "text-alert" : "text-clear"
                 }`}
             >
+                <img src={hasGroups ? alertIcon : checkIcon} alt="" className="w-4 h-4" />
                 {badgeText}
             </span>
         </Link>
