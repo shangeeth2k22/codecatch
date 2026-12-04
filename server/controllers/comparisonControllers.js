@@ -5,6 +5,7 @@ import { addLabels } from "../services/labels.js";
 import Pair from "../models/Pair.js";
 import { getPrints,getStarterSet } from "../similarity/engine.js";
 import { score } from "../similarity/compare.js";
+import { buildGroups } from "../services/grouping.js";
 
 const ONE_HOUR = 60*60*1000;
 
@@ -140,6 +141,7 @@ export const runComparison = async (req,res,next) =>{
         comparison.status = "done";
         comparison.pairCount = pairs.length;
         comparison.highestScore = Math.max(0, ...pairs.map((p) => p.score));
+        comparison.redGroupCount = buildGroups(pairs,threshold).length;
         comparison.expiresAt = undefined;
         await comparison.save();
 
