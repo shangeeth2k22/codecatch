@@ -3,6 +3,8 @@ import CodeFile from "../models/CodeFile.js";
 import { readUploads } from "../services/unzip.js";
 import { addLabels } from "../services/labels.js";
 import Pair from "../models/Pair.js";
+import { getPrints,getStarterSet } from "../similarity/engine.js";
+import { score } from "../similarity/compare.js";
 
 const ONE_HOUR = 60*60*1000;
 
@@ -61,6 +63,87 @@ export const deleteComparison = async (req,res,next) => {
         await comparison.deleteOne();
 
         res.json({message: "Comparison deleted"});
+    }
+    catch(err){
+        next(err);
+    }
+};
+
+// POST /api/comparisons/:id/run
+export const runComparison = async (req,res,next) =>{
+    try{
+        const comparison = req.comparison;
+
+        if(comparison.status !== "draft"){
+            return res.status(400).json({message : "This comparison has already been run"});
+        }
+        
+        const name = String(req.body.name ?? "").trim();
+        if(!name || name.length > 80){
+            return res.status(400).json({message : "Name must be 1-80 characters"});
+        }
+
+        const threshold = req.body.threshold === undefined ? 50 : Number(req.body.threshold);
+        if(!Number.isInteger(threshold) || threshold < 1 || threshold > 100){
+            return res.status(400).json({message : "Threshold must be 1-100"});
+        }
+
+        const starterCode = req.body.starterCode ?? "";
+        if(typeof starterCode !== "string"){
+            return res.status(400).json({message : "Starter code must be text"});
+        }
+
+        //Fingerprints for every file (once each)
+        const lang = comparison.language;
+        const files = await CodeFile.find({comparison : comparison._id});
+        const starter = getStarterSet(starterCode, lang);
+        const prints = files.map((f) => getPrints(f.code , lang));
+
+        //Score every pair
+        const best = files.map(()=> ({score : 0, match : null}));
+        const pairs = [];
+
+        for( let i = 0 ; i < files.length ; i++){
+            for ( let j = i + 1 ; j < files.length ; j++){
+                const s = score(prints[i],prints[j],starter);
+                pairs.push({comparison: comparison._id , fileA : files[i]._id , fileB : files[j]._id , score : s});
+
+                if( s > best[i].score){
+                    best[i] = { score : s , match : files[j]._id};
+                }
+                if( s > best[j].score){
+                    best[j] = { score : s , match : files[i]._id};
+                }
+            }
+        }
+
+        await Pair.deleteMany({comparison : comparison._id}); // safety: no old pairs left
+        await Pair.insertMany(pairs);
+
+        //Each file: best score + best match, and stop the 1-hour auto-delete
+        await CodeFile.bulkWrite(
+            files.map((f,i)=> ({
+                updateOne : {
+                    filter : { _id : f._id},
+                    update : {
+                        $set : { bestScore : best[i].score , bestMatch : best[i].match },
+                        $unset : { expiresAt : ""}
+                    },
+                },
+            }))
+        );
+
+        // The comparison goes last, so "done" means everything above worked
+        comparison.name = name;
+        comparison.threshold = threshold;
+        comparison.starterCode = starterCode;
+        comparison.status = "done";
+        comparison.pairCount = pairs.length;
+        comparison.highestScore = Math.max(0, ...pairs.map((p) => p.score));
+        comparison.expiresAt = undefined;
+        await comparison.save();
+
+        res.json({ id : comparison._id});
     }
     catch(err){
         next(err);
