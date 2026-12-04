@@ -10,7 +10,7 @@ const SPARKS = [
   { left: "82%", top: "64%", size: 3, delay: "0.4s" },
 ];
 
-export default function ThresholdSlider({ id, value, onChange, min = 10, max = 100, step = 5 }) {
+export default function ThresholdSlider({ id, value, onChange, min = 10, max = 100, step = 1 }) {
   // How far along the slider is: 0 at min, 1 at max
   const p = (value - min) / (max - min);
 

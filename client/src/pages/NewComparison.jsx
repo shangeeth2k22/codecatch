@@ -1,7 +1,7 @@
 import { useRef , useState } from "react";
 import api from "../api/client";
 import { LANGUAGE_NAMES } from "../utils/language";
-import { Link } from "react-router-dom";
+import { Link , useNavigate } from "react-router-dom";
 import TopBar from "../components/TopBar";
 import uploadIcon from "../assets/upload.svg";
 import checkIcon from "../assets/check.svg";
@@ -27,6 +27,12 @@ export default function NewComparison() {
     const [uploading , setUploading] = useState(false);
     const [uploadError, setUploadError] =useState("");
     const [dragging , setDragging] = useState(false);
+    const navigate = useNavigate();
+    const [name , setName] = useState("");
+    const [nameError , setNameError] = useState("");
+    const [starterCode , setStarterCode] = useState("");
+    const [comparing , setComparing] = useState(false);
+    const [compareError , setCompareError] = useState("");
 
     async function uploadFiles(fileList){
         const files = Array.from(fileList);
@@ -91,6 +97,44 @@ export default function NewComparison() {
         }
     }
 
+    async function handleCompare(){
+        setNameError("");
+        setCompareError("");
+
+        //Check before asking the server
+        let ok = true;
+        if(name.trim() === ""){
+            setNameError("Give this comparison a name");
+            ok = false;
+        }
+
+        if(!draft){
+            setUploadError("Upload your files first");
+            ok = false;
+        }
+        if(!ok){
+            return;
+        }
+
+        //Run the comparison
+        setComparing(true);
+        try{
+            const res = await api.post(`/comparisons/${draft.id}/run` , {
+                name : name.trim(),
+                threshold,
+                starterCode : showStarter ? starterCode : ""
+            });
+
+            navigate(`/c/${res.data.id}` , { replace : true});
+        }
+        catch(err){
+            setCompareError(err.response?.data?.message || "Compare failed. Try again.");
+        }
+        finally{
+            setComparing(false);
+        }
+    }
+
     return(
         <div className="min-h-screen">
             <TopBar />
@@ -114,8 +158,15 @@ export default function NewComparison() {
                                 id="nc-name" 
                                 type="text"
                                 placeholder="CO3265 Lab 3"
+                                maxLength={80}
+                                value = {name}
+                                onChange={(e) => {
+                                    setName(e.target.value);
+                                    setNameError("");
+                                }}
                                 className="h-12 px-4 rounded-xl border border-line bg-white focus:outline-none focus:border-primary"
-                                />
+                            />
+                            {nameError && <p className="text-sm text-alert font-medium">{nameError}</p>}
                         </div>
 
                         {/* Drop zone: only while there's no draft */}
@@ -217,17 +268,24 @@ export default function NewComparison() {
                                 <textarea 
                                     aria-label= "Starter code"
                                     rows={4}
+                                    value = {starterCode}
+                                    onChange={(e) => setStarterCode(e.target.value)}
                                     placeholder="Paste template code to ignore"
                                     className="px-4 py-3 rounded-xl border border-line bg-white font-mono text-sm leading-[22px] resize-y focus:outline-none focus:border-primary"
                                 />
                             )}
 
-                            <button
-                                type ="button"
-                                className="mt-auto h-[54px] rounded-full bg-primary hover:bg-primary-dark text-white text-[17px] font-bold shadow-[0_10px_24px_rgba(107,70,229,0.30)] transition-colors"
-                            >
-                                Compare
-                            </button>
+                            <div className="mt-auto flex flex-col gap-3">
+                                {compareError && <p className="text-sm text-alert font-medium">{compareError}</p>}
+                                <button
+                                    type = "button"
+                                    onClick={handleCompare}
+                                    disabled ={comparing}
+                                    className="h-[54px] rounded-full bg-primary hover:bg-primary-dark text-white text-[17px] font-bold shadow-[0_10px_24px_rgba(107,70,229,0.30)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                                >
+                                    {comparing ? "Comparing..." : "Compare" }
+                                </button>
+                            </div>
                         
                     </div>
                 </div>
