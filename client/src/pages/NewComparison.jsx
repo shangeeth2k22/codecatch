@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef , useState } from "react";
+import api from "../api/client";
+import { LANGUAGE_NAMES } from "../utils/language";
 import { Link } from "react-router-dom";
 import TopBar from "../components/TopBar";
 import uploadIcon from "../assets/upload.svg";
@@ -7,9 +9,87 @@ import closeIcon from "../assets/close.svg";
 import plusPurpleIcon from "../assets/plus-purple.svg";
 import ThresholdSlider from "../components/ThresholdSlider";
 
+const ACCEPT = ".zip , .cpp , .cc , .h , .hpp , .java , .py";
+
+// " · 2 non-code files skipped" (or nothing)
+function skippedNote(skipped){
+    if(skipped.length === 0){
+        return "";
+    }
+    return ` · ${skipped.length} non-code ${skipped.length === 1 ? "file" : "files"} skipped`;
+}
+
 export default function NewComparison() {
     const [threshold , setThreshold] = useState(50);
     const [showStarter , setShowStarter] = useState(false);
+    const fileInputRef = useRef(null);
+    const [draft , setDraft] = useState(false);
+    const [uploading , setUploading] = useState(false);
+    const [uploadError, setUploadError] =useState("");
+    const [dragging , setDragging] = useState(false);
+
+    async function uploadFiles(fileList){
+        const files = Array.from(fileList);
+        if(files.length === 0){
+            return;
+        }
+        const formData = new FormData();
+        files.forEach((f) => formData.append("files",f));
+
+        setUploading(true);
+        setUploadError("");
+
+        try{
+            const res = await api.post("/comparisons/upload", formData);
+            setDraft({
+                ...res.data,
+                source : files.length === 1 ? files[0].name : `${files.length} files`,
+            });
+
+        }
+        catch(err){
+            setUploadError(err.response?.data?.message || "Upload failed. Try again.")
+        }
+        finally{
+            setUploading(false);
+        }
+    }
+
+    function handlePick(e){
+        uploadFiles(e.target.files);
+        e.target.value = "";
+    }
+
+    function handleDragOver(e){
+        e.preventDefault(); // without this, the browser won't allow a drop
+        setDragging(true);
+    }
+
+    function handleDragLeave(e){
+        // ignore "leaving" onto a child (the icon, the button...)
+        if(!e.currentTarget.contains(e.relatedTarget)){
+            setDragging(false);
+        }
+    }
+
+    function handleDrop(e){
+        e.preventDefault(); // stop the browser opening the file
+        setDragging(false);
+        if(!uploading){
+            uploadFiles(e.dataTransfer.files);
+        }
+    }
+
+    async function removeDraft() {
+        const id = draft.id;
+        setDraft(null);
+        try{
+            await api.delete(`/comparisons/${id}`);
+        }
+        catch{
+            // ignore: the 1-hour auto-delete cleans it up anyway
+        }
+    }
 
     return(
         <div className="min-h-screen">
@@ -38,40 +118,70 @@ export default function NewComparison() {
                                 />
                         </div>
 
-                        {/* Drop zone */}
-                        <div className="border-2 border-dashed border-[#B9A7F5] rounded-[20px] bg-white px-5 py-10 flex flex-col items-center gap-3 text-center">
-                            <span className="w-[60px] h-[60px] rounded-[18px] bg-primary-light flex items-center justify-center">
-                                <img src={uploadIcon} alt="" className="w-7 h-7" />
-                            </span>
-                            <span className="text-lg font-semibold">Drop your ZIP or code files</span>
-                            <button
-                                type = "button"
-                                className="h-11 px-6 rounded-full border border-line bg-surface text-primary text-[15px] font-semibold hover:bg-primary-light transition-colors"
+                        {/* Drop zone: only while there's no draft */}
+                        {!draft && (
+                            <div
+                                onDragOver={handleDragOver}
+                                onDragLeave={handleDragLeave}
+                                onDrop = {handleDrop}
+                                className={`border-2 border-dashed rounded-[20px] px-5 py-10 flex flex-col items-center gap-3 text-center transition-colors ${
+                                    dragging ? "border-primary bg-primary-light" : "border-[#B9A7F5] bg-white"
+                                }`}
                             >
-                                Browse
-                            </button>
-                            <span className="text-[13px] text-muted">C++ · Java · Python</span>
-                        </div>
-
-                        {/* "Files ready" chip */}
-                        <div className="flex items-center gap-3.5 px-4 py-3.5 rounded-2xl bg-white border border-line">
-                            <span className="w-10 h-10 rounded-xl bg-clear-light flex items-center justify-center shrink-0">
-                                <img src={checkIcon} alt="" className="w-5 h-5" />
-                            </span>
-                            <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                                <span className="text-[15px] font-semibold">45 C++ files ready</span>
-                                <span className="text-[13px] text-muted truncate">
-                                    lab3_submissions.zip · 2 non-code files skipped
+                                <span className="w-[60px] h-[60px] rounded-[18px] bg-primary-light flex items-center justify-center">
+                                    <img src={uploadIcon} alt="" className="w-7 h-7" />
                                 </span>
+                                <span className="text-lg  font-semibold">
+                                    {uploading ? "Uploading..." : "Drop your ZIP or code files"}
+                                </span>
+                                <button
+                                    type ="button"
+                                    onClick={() => fileInputRef.current.click()}
+                                    disabled = {uploading}
+                                    className="h-11 px-6 rounded-full border border-line bg-surface text-primary text-[15px] font-semibold hover:bg-primary-light transition-colors disabled:cursor-not-allowed"
+                                >
+                                    Browse
+                                </button>
+                                <span className="text-[13px] text-muted">C++ · Java · Python</span>
+
+                                {/* The real file picker : hidden, opened by Browse*/}
+                                <input
+                                    ref = {fileInputRef} 
+                                    type="file"
+                                    multiple
+                                    accept = {ACCEPT}
+                                    onChange={handlePick}
+                                    className="hidden"
+                                />
                             </div>
-                            <button
-                                type="button"
-                                aria-label = "Remove files"
-                                className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-bg transition-colors"
-                            >
-                                <img src={closeIcon} alt="" className="w-4 h-4"/>
-                            </button>
-                        </div>
+                        )}
+
+                        {uploadError && <p className="text-sm text-alert font-medium">{uploadError}</p>}
+
+                        {/* "Files ready" chip : only after an upload */}
+                        {draft && (
+                            <div className="flex items-center gap-3.5 px-4 py-3.5 rounded-2xl bg-white border border-line">
+                                <span className="w-10 h-10 rounded-xl bg-clear-light flex items-center justify-center shrink-0">
+                                    <img src={checkIcon} alt="" className="w-5 h-5" />
+                                </span>
+                                <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                                    <span className="text-[15px] font-semibold">
+                                        {draft.fileCount} {LANGUAGE_NAMES[draft.language]} files ready
+                                    </span>
+                                    <span className="text-[13px] text-muted truncate">
+                                        {draft.source}{skippedNote(draft.skipped)}
+                                    </span>
+                                </div>
+                                <button
+                                    type ="button"
+                                    onClick={removeDraft}
+                                    aria-label = "Remove labels"
+                                    className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-bg transition-colors"
+                                >
+                                    <img src={closeIcon} alt="" className="w-4 h-4"/>
+                                </button>
+                            </div>
+                        )}
                     </div>
 
                     <div className="flex-[1_1_320px] min-w-0 bg-surface rounded-[20px] shadow-soft p-6 flex flex-col gap-[22px]">

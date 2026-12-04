@@ -7,12 +7,7 @@ import plusIcon from "../assets/plus.svg";
 import arrowIcon from "../assets/arrow-right.svg";
 import alertIcon from "../assets/alert.svg";
 import checkIcon from "../assets/check-circle.svg";
-
-const LANGUAGE_NAMES = {
-    cpp : "C++",
-    java : "Java",
-    python : "Python"
-};
+import { LANGUAGE_NAMES } from "../utils/language";
 
 // "2026-11-27" -> "27 Nov"
 function shortDate(date){
