@@ -5,6 +5,7 @@ import uploadIcon from "../assets/upload.svg";
 import checkIcon from "../assets/check.svg";
 import closeIcon from "../assets/close.svg";
 import plusPurpleIcon from "../assets/plus-purple.svg";
+import ThresholdSlider from "../components/ThresholdSlider";
 
 export default function NewComparison() {
     const [threshold , setThreshold] = useState(50);
@@ -83,16 +84,7 @@ export default function NewComparison() {
                                 <span className="text-xl font-semibold text-primary">%</span>
                                 <span className="text-[15px] text-muted ml-1.5">or more</span>
                             </div>
-                            <input 
-                                id = "nc-threshold"
-                                type="range"
-                                min = "10"
-                                max = "100"
-                                step = "5"
-                                value = {threshold}
-                                onChange={(e) => setThreshold(Number(e.target.value))}
-                                className="w-full h-7 accent-primary cursor-pointer"
-                            />
+                            <ThresholdSlider id="nc-threshold" value={threshold} onChange={setThreshold} />
                             <div className="flex justify-between text-[13px] text-muted">
                                 <span>Strict</span>
                                 <span>Relaxed</span>
