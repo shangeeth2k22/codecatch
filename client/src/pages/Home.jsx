@@ -1,3 +1,5 @@
+import { useState,useEffect } from "react";
+import api from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import TopBar from "../components/TopBar";
 import { Link } from "react-router-dom";
@@ -5,12 +7,6 @@ import plusIcon from "../assets/plus.svg";
 import arrowIcon from "../assets/arrow-right.svg";
 import alertIcon from "../assets/alert.svg";
 import checkIcon from "../assets/check-circle.svg";
-
-const fakeComparisons = [
-    { _id: "1", name: "CO3265 Lab 3", language: "cpp", fileCount: 45, redGroupCount: 2, createdAt: "2026-11-27" },
-    { _id: "2", name: "CO3201 Assignment 2", language: "java", fileCount: 38, redGroupCount: 1, createdAt: "2026-11-20" },
-    { _id: "3", name: "Python Lab 5", language: "python", fileCount: 52, redGroupCount: 0, createdAt: "2026-11-12" },
-];
 
 const LANGUAGE_NAMES = {
     cpp : "C++",
@@ -56,9 +52,52 @@ function ComparisonCard({c}) {
    
 }
 
+// Picks what to show: loading, error, empty, or the cards
+function RecentList({comparisons , error}){
+    if(error){
+        return <p className="text-alert font-medium">{error}</p>
+    }
+
+    if(comparisons === null){
+        return <p className="text-muted">Loading...</p>
+    }
+
+    if(comparisons.length === 0){
+        return(
+            <div className="bg-surface rounded-2xl shadow-soft p-8 text-center flex flex-col gap-1">
+                <span className="text-[17px] font-semibold">No comparisons yet</span>
+                <span className="text-sm text-muted">Your results will show up here.</span>
+            </div>
+        );
+    }
+
+    return(
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
+            {comparisons.map((c)=>(
+                <ComparisonCard key={c._id} c={c} />
+            ))}
+        </div>
+    )
+}
+
 export default function Home(){
     const { user } = useAuth();
+    const [comparisons, setComparisons] = useState(null);
+    const [error , setError] = useState("");
     const firstName = user.name.split(" ")[0];
+
+    useEffect(() => {
+        async function load(){
+            try{
+                const res = await api.get("/comparisons");
+                setComparisons(res.data);
+            }
+            catch(err){
+                setError("Couldn't load your comparisons. Refresh to try again");
+            }
+        }
+        load();
+    },[])
 
     return(
         <div className="min-h-screen">
@@ -89,11 +128,7 @@ export default function Home(){
                 {/* Recent cards*/}
                 <section className="flex flex-col gap-4">
                     <h2 className="text-xl font-semibold">Recent</h2>
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
-                        {fakeComparisons.map((c) => (
-                            <ComparisonCard key={c._id} c={c}  />
-                        ))}
-                    </div>
+                    <RecentList comparisons={comparisons} error={error}/>
                 </section>
             </main>
         </div>
