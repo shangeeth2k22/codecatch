@@ -74,22 +74,23 @@ export const deleteComparison = async (req,res,next) => {
 export const runComparison = async (req,res,next) =>{
     try{
         const comparison = req.comparison;
+        const body = req.body ?? {};
 
         if(comparison.status !== "draft"){
             return res.status(400).json({message : "This comparison has already been run"});
         }
         
-        const name = String(req.body.name ?? "").trim();
+        const name = String(body.name ?? "").trim();
         if(!name || name.length > 80){
             return res.status(400).json({message : "Name must be 1-80 characters"});
         }
 
-        const threshold = req.body.threshold === undefined ? 50 : Number(req.body.threshold);
+        const threshold = body.threshold === undefined ? 50 : Number(body.threshold);
         if(!Number.isInteger(threshold) || threshold < 1 || threshold > 100){
             return res.status(400).json({message : "Threshold must be 1-100"});
         }
 
-        const starterCode = req.body.starterCode ?? "";
+        const starterCode = body.starterCode ?? "";
         if(typeof starterCode !== "string"){
             return res.status(400).json({message : "Starter code must be text"});
         }
