@@ -3,6 +3,7 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Home from "./pages/Home";
 import ProtectedRoute from "./components/ProtectedRoute";
+import NewComparison from "./pages/NewComparison";
 
 export default function App(){
   return(
@@ -15,6 +16,7 @@ export default function App(){
               <Home />
           </ProtectedRoute>
             } />
+      <Route path="/new" element={<ProtectedRoute><NewComparison /></ProtectedRoute>} />
       <Route path="*" element = {<Navigate to="/" />} />
     </Routes>
   )
