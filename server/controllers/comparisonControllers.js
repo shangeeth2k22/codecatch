@@ -152,3 +152,17 @@ export const runComparison = async (req,res,next) =>{
         next(err);
     }
 };
+
+export const listComparisons = async (req,res,next) =>{
+    try{
+        const comparisons = await Comparison.find({owner : req.user._id, status : "done" })
+          .sort({ createdAt : -1 })
+          .select("name language fileCount pairCount highestScore redGroupCount threshold createdAt")
+          .lean();
+
+        res.json(comparisons);
+    }
+    catch(err){
+        next(err);
+    }
+};
