@@ -9,6 +9,7 @@ import { buildGroups } from "../services/grouping.js";
 import { getReport } from "../services/report.js";
 
 const ONE_HOUR = 60*60*1000;
+const PAGE_SIZE = 50;
 
 //POST /api/comparisons/upload
 export const uploadFiles = async (req,res,next) => {
@@ -213,3 +214,68 @@ export const changeThreshold = async (req,res,next) => {
         next(err);
     }
 }
+
+// GET /api/comparisons/:id/pairs?page=1&search=kamal&filter=red
+export const listPairs = async (req,res,next) => {
+    try{
+        const comparison = req.comparison;
+
+        if(comparison.status !== "done"){
+            return res.status(400).json({ message : "This comparison hasn't been run yet" });
+        }
+
+        const page = Math.max(1, parseInt(req.query.page) || 1);
+        const search = String(req.query.search ?? "").trim();
+        const filter = req.query.filter;
+
+        // Build the search rules step by step
+        const query = { comparison : comparison._id };
+
+        if(filter === "red"){
+            query.score = { $gte : comparison.threshold };
+        }
+        else if(filter === "green"){
+            query.score = { $lt : comparison.threshold };
+        }
+
+        if(search){
+            // Make symbols like ( . + plain text, so "main.cpp (1)" works
+            const safe = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+            // Files whose name contains the search text (any case)
+            const files = await CodeFile.find({
+                comparison : comparison._id,
+                label : { $regex : safe, $options : "i" }
+            }).select("_id").lean();
+
+            const ids = files.map((f) => f._id);
+
+            // The pair has that file on the left OR the right
+            query.$or = [{ fileA : { $in : ids } }, { fileB : { $in : ids } }];
+        }
+
+        const total = await Pair.countDocuments(query);
+
+        const pairs = await Pair.find(query)
+            .sort({ score : -1, _id : 1 })
+            .skip((page - 1) * PAGE_SIZE)
+            .limit(PAGE_SIZE)
+            .populate("fileA fileB", "label")
+            .lean();
+
+        res.json({
+            page,
+            pages : Math.max(1, Math.ceil(total / PAGE_SIZE)),
+            total,
+            pairs : pairs.map((p) => ({
+                id : p._id,
+                a : p.fileA.label,
+                b : p.fileB.label,
+                score : p.score
+            }))
+        });
+    }
+    catch(err){
+        next(err);
+    }
+};
