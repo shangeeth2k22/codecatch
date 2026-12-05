@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import api from "../api/client";
 import { Link, useParams } from "react-router-dom";
 import TopBar from "../components/TopBar";
 import { LANGUAGE_NAMES } from "../utils/language";
@@ -10,40 +11,6 @@ import trashIcon from "../assets/trash.svg";
 import editIcon from "../assets/edit.svg";
 import chevronDown from "../assets/chevron-down.svg";
 import chevronRight from "../assets/chevron-right.svg";
-
-// Fake report
-const FAKE = {
-    name : "CO3265 Lab 3",
-    language : "cpp",
-    fileCount : 10,
-    pairCount : 45,
-    threshold : 50,
-    createdAt : "2026-11-27",
-    copiedCount : 5,
-    groups : [
-        {
-            highest : 87,
-            files : [{ id : "f1", label : "Kamal" }, { id : "f2", label : "Nimal" }, { id : "f3", label : "Saman" }],
-            pairs : [
-                { id : "p1", a : "Kamal", b : "Nimal", score : 87 },
-                { id : "p2", a : "Nimal", b : "Saman", score : 85 },
-                { id : "p3", a : "Kamal", b : "Saman", score : 82 }
-            ]
-        },
-        {
-            highest : 64,
-            files : [{ id : "f4", label : "Ruwan" }, { id : "f5", label : "Amal" }],
-            pairs : [{ id : "p4", a : "Ruwan", b : "Amal", score : 64 }]
-        }
-    ],
-    clean : [
-        { id : "f6", label : "Sunil", bestScore : 41 },
-        { id : "f7", label : "Tharindu", bestScore : 38 },
-        { id : "f8", label : "Kasun", bestScore : 34 },
-        { id : "f9", label : "Dilan", bestScore : 34 },
-        { id : "f10", label : "Nuwan", bestScore : 21 }
-    ]
-};
 
 const GREEN_PREVIEW = 8;
 
@@ -184,7 +151,38 @@ function GreenRow({ clean }){
 
 export default function Report(){
   const { id } = useParams();  // the :id from the URL /c/:id
-  const report = FAKE;
+  const [report , setReport] = useState(null);
+  const [error , setError] = useState("");
+
+  useEffect(()=>{
+    async function load(){
+      try{
+        const res = await api.get(`/comparisons/${id}`);
+        setReport(res.data);
+      }
+      catch(err){
+        setError(err.response?.data?.message || "Couldn't load the report. Refresh to try again");
+      }
+    }
+    load();
+  },[id]);
+
+  // Still loading, or it failed
+  if(error || !report){
+    return(
+      <div className="min-h-screen">
+        <TopBar/>
+        <main className="max-w-[1000px] mx-auto px-5 pt-7 flex flex-col gap-4">
+          <Link to="/" className="self-start text-sm font-medium text-primary hover:text-primary-dark">
+            ‹ Home
+          </Link>
+          <p className={error ? "text-alert font-medium" : "text-muted"}>
+            {error || "Loading..."}
+          </p>
+        </main>
+      </div>
+    )
+  }
 
   return(
     <div className="min-h-screen">
