@@ -105,7 +105,7 @@ function ResultBanner({report , onThreshold}){
         </form>
       ) : (
         <button
-          type = "submit"
+          type = "button"
           onClick={startEdit}
           className="h-10 px-4 rounded-full bg-white text-ink text-sm font-semibold flex items-center gap-2"
 
@@ -212,6 +212,43 @@ function GreenRow({ clean }){
             </button>
           )}
         </div>
+      )}
+    </div>
+  )
+}
+
+// Files that were not checked (not code, empty...)
+function SkippedRow({ skipped }){
+  const [open , setOpen] = useState(false);
+
+  return(
+    <div className="bg-surface rounded-2xl shadow-soft overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="w-full text-left px-5 py-[18px] flex items-center gap-3.5"
+      >
+        <span className="w-2.5 h-2.5 rounded-full bg-line shrink-0"/>
+        <span className="flex-1 text-base font-semibold text-muted">
+          {skipped.length} {skipped.length === 1 ? "file" : "files"} skipped
+        </span>
+        <img 
+          src={chevronDown}
+          alt=""
+          className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {open && (
+        <ul className="pl-11 pr-5 pb-4 flex flex-col gap-1.5">
+          {skipped.map((f)=>(
+            <li key={f._id} className="text-sm flex flex-wrap gap-x-2">
+              <span className="font-mono break-all">{f.name}</span>
+              <span className="text-muted">· {f.reason}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   )
@@ -388,13 +425,14 @@ export default function Report(){
             <GroupRow key={g.files[0].id} group={g} defaultOpen = {i ===0}/>
           ))}
           {report.clean.length > 0 && <GreenRow clean={report.clean} />}
+          {report.skipped.length > 0 && <SkippedRow skipped={report.skipped} />}
         </div>
 
         <Link
           to = {`/c/${id}/pairs`}
           className="self-center text-[15px] font-semibold text-primary hover:text-primary-dark px-4 py-2.5"
         >
-          See all {report.pairCount} pairs →
+          {report.pairCount === 1 ? "See 1 pair" : `See all ${report.pairCount} pairs`} →
         </Link>
       </main>
 
