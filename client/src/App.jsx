@@ -5,6 +5,7 @@ import Home from "./pages/Home";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NewComparison from "./pages/NewComparison";
 import Report from "./pages/Report";
+import AllPairs from "./pages/AllPairs";
 
 export default function App(){
   return(
@@ -19,6 +20,7 @@ export default function App(){
             } />
       <Route path="/new" element={<ProtectedRoute><NewComparison /></ProtectedRoute>} />
       <Route path="/c/:id" element={<ProtectedRoute><Report /></ProtectedRoute>}  />
+      <Route path="/c/:id/pairs" element={<ProtectedRoute><AllPairs /></ProtectedRoute>}  />
       <Route path="*" element = {<Navigate to="/" />} />
     </Routes>
   )

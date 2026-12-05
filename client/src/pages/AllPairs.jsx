@@ -1,0 +1,145 @@
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import TopBar from "../components/TopBar";
+import chevronRight from "../assets/chevron-right.svg";
+import searchIcon from "../assets/search.svg";
+
+// Fake page of pairs
+const FAKE = {
+    name : "CO3265 Lab 3",
+    threshold : 50,
+    page : 1,
+    pages : 3,
+    total : 120,
+    pairs : [
+        { id : "p1", a : "Kamal", b : "Nimal", score : 87 },
+        { id : "p2", a : "Nimal", b : "Saman", score : 85 },
+        { id : "p3", a : "Kamal", b : "Saman", score : 82 },
+        { id : "p4", a : "Ruwan", b : "Amal", score : 64 },
+        { id : "p5", a : "Sunil", b : "Kasun", score : 41 },
+        { id : "p6", a : "Amal", b : "Tharindu", score : 38 },
+        { id : "p7", a : "Kasun", b : "Dilan", score : 34 },
+        { id : "p8", a : "Nuwan", b : "Dilan", score : 21 }
+    ]
+};
+
+// One pair: click → side-by-side
+function PairRow({ pair , threshold }){
+    const red = pair.score >= threshold;
+    
+    return(
+        <Link
+            to={`/pair/${pair.id}`}
+            className="min-h-12 px-3 rounded-xl bg-white flex items-center justify-between gap-3 hover:bg-primary-light transition-colors"
+        >
+            <span className="text-[15px] min-w-0 truncate">
+                {pair.a} <span className="text-muted">↔</span> {pair.b}
+            </span>
+            <span className={`flex items-center gap-2.5 text-[15px] font-semibold ${red ? "text-alert" : "text-muted"}`}>
+                {pair.score}%
+                <img src={chevronRight} alt="" className="w-4 h-4"/>
+            </span>
+        </Link>
+    )
+}
+
+export default function AllPairs(){
+    const { id } = useParams(); // the comparison id from /c/:id/pairs
+    const [search ,setSearch] = useState("");
+    const [filter, setFilter] = useState("");
+    const [page, setPage] = useState(1);
+    const data = FAKE;
+
+    const filters = [
+        {value : "" , label: "All"},
+        {value : "red" , label : `≥ ${data.threshold}%`},
+        {value : "green" , label : `< ${data.threshold}%`}
+    ];
+
+    return(
+        <div className="min-h-screen">
+            <TopBar />
+
+            <main className="max-w-[1000px] mx-auto px-5 pt-7 pb-14 flex flex-col gap-5">
+                {/* Title */}
+                <div className="flex flex-col gap-1.5">
+                    <Link to={`/c/${id}`} className="self-start text-sm font-medium text-primary hover:text-primary-dark">
+                        ‹ Report
+                    </Link>
+                    <h1 className="text-[28px] font-semibold tracking-tight">All pairs</h1>
+                    <span className="text-[15px] text-muted">
+                        {data.name} · {data.total} {data.total === 1 ? "pair" : "pairs"}
+                    </span>
+                </div>
+
+                {/*search + filter*/}
+                <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex-[1_1_280px] h-11 px-4 rounded-full bg-surface border border-line flex items-center gap-2.5 focus-within:border-primary">
+                        <img src={searchIcon} alt="" className="w-[18px] h-[18px] shrink-0" />
+                        <label htmlFor="pair-search" className="sr-only">Search by file name</label>
+                        <input 
+                            id="pair-search"
+                            type="search"
+                            placeholder="Search by file name"
+                            value ={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            className="flex-1 min-w-0 bg-transparent text-[15px] outline-none placeholder:text-muted"
+                        />
+                    </div>
+
+                    <div className="flex p-1 rounded-full bg-surface border border-line">
+                        {filters.map((f) => (
+                            <button
+                                key ={f.value}
+                                type="button"
+                                onClick={() => setFilter(f.value)}
+                                aria-pressed = {filter === f.value}
+                                className= {`h-9 px-4 rounded-full text-sm font-semibold transition-colors ${
+                                    filter === f.value ? "bg-primary text-white" : "text-muted hover:text-ink"
+                                }`}
+                            >
+                                {f.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* The list */}
+                <div className="bg-surface rounded-2xl shadow-soft p-3 flex flex-col gap-1">
+                    {data.pairs.length === 0 ? (
+                        <p className="px-3 py-6 text-center text-muted">No pairs match.</p>
+                    ) : (
+                        data.pairs.map((p) => (
+                            <PairRow key={p.id} pair={p} threshold={data.threshold} />
+                        ))
+                    )}
+                </div>
+
+                {/* Pages */}
+                {data.pages > 1 && (
+                    <div className="flex items-center justify-center gap-3">
+                        <button
+                            type = "button"
+                            onClick={() => setPage(page-1)}
+                            disabled={page === 1}
+                            className="h-10 px-4 rounded-full border border-line bg-surface text-primary text-sm font-semibold hover:bg-primary-light transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                            ‹ Previous
+                        </button>
+                        <span className="text-sm text-muted">
+                            Page {page} of {data.pages}
+                        </span>
+                        <button
+                            type = "button"
+                            onClick={() => setPage(page + 1)}
+                            disabled={page === data.pages}
+                            className="h-10 px-4 rounded-full border border-line bg-surface text-primary text-sm font-semibold hover:bg-primary-light transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                            Next ›
+                        </button>
+                    </div>
+                )}
+            </main>
+        </div>
+    )
+}
