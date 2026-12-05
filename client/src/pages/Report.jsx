@@ -15,7 +15,44 @@ import chevronRight from "../assets/chevron-right.svg";
 const GREEN_PREVIEW = 8;
 
 // Big red or green box at the top
-function ResultBanner({report}){
+function ResultBanner({report , onThreshold}){
+  const [editing ,setEditing] = useState(false);
+  const [draft, setDraft] = useState(report.threshold);
+  const [saving, setSaving] = useState(false);
+  const [error , setError] = useState("");
+
+  function startEdit(){
+    setDraft(report.threshold);
+    setError("");
+    setEditing(true);
+  }
+
+  async function apply(e){
+    e.preventDefault();
+    const value= Number(draft);
+    if(!Number.isInteger(value) || value < 1 || value > 100){
+      setError("Use a whole number from 1 to 100");
+      return;
+    }
+    if(value === report.threshold){
+      setEditing(false);
+      return;
+    }
+
+    setSaving(true);
+    try{
+      await onThreshold(value);
+      setEditing(false);
+      setError("");
+    }
+    catch(err){
+      setError(err.response?.data?.message || "Couldn't change the threshold. Try again.")
+    }
+    finally{
+      setSaving(false);
+    }
+  }
+
   const count = report.groups.length;
   const hasGroups = count > 0;
 
@@ -41,13 +78,44 @@ function ResultBanner({report}){
         </div>
       </div>
 
-      <button
-        type = "button"
-        className="h-10 px-4 rounded-full bg-white text-ink text-sm font-semibold flex items-center gap-2"
-      >
-        Threshold {report.threshold}%
-        <img src={editIcon} alt="" className="w-3.5 h-3.5" />
-      </button>
+      { editing ? (
+        <form onSubmit={apply} className="flex items-center gap-2">
+          <label htmlFor="threshold-input" className="sr-only">Threshold</label>
+          <div className="h-10 px-3.5 rounded-full bg-white border-[1.5px] border-primary flex items-center ">
+            <input
+              id = "threshold-input"
+              type="number"
+              min="1"
+              max="100"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
+              autoFocus
+              className="w-11 text-[15px] text-ink bg-transparent outline-none"
+            />
+            <span className="text-muted">%</span>
+          </div>
+          <button
+            type = "submit"
+            disabled = {saving}
+            className="h-10 px-[18px] rounded-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold transition-colors disabled:opacity-60"
+          >
+            {saving ? "Applying..." : "Apply"}
+          </button>
+        </form>
+      ) : (
+        <button
+          type = "submit"
+          onClick={startEdit}
+          className="h-10 px-4 rounded-full bg-white text-ink text-sm font-semibold flex items-center gap-2"
+
+        >
+          Threshold {report.threshold}%
+          <img src={editIcon} alt="" className="w-3.5 h-3.5" />
+        </button>
+      )}
+
+      {error && <p className="w-full text-sm font-medium text-alert">{error}</p>}
     </div>
   );
 }
@@ -167,6 +235,12 @@ export default function Report(){
     load();
   },[id]);
 
+  // Save a new threshold → the server sends back the new groups
+  async function changeThreshold(value){
+    const res = await api.patch(`/comparisons/${id}/threshold`, { threshold : value});
+    setReport(res.data);
+  }
+
   // Still loading, or it failed
   if(error || !report){
     return(
@@ -222,7 +296,7 @@ export default function Report(){
           </div>
         </div>
 
-        <ResultBanner report={report} />
+        <ResultBanner report={report} onThreshold={changeThreshold} />
 
         {/* Red groups, then the green row */}
         <div className="flex flex-col gap-3">
