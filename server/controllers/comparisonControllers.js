@@ -6,6 +6,7 @@ import Pair from "../models/Pair.js";
 import { getPrints,getStarterSet } from "../similarity/engine.js";
 import { score } from "../similarity/compare.js";
 import { buildGroups } from "../services/grouping.js";
+import { getReport } from "../services/report.js";
 
 const ONE_HOUR = 60*60*1000;
 
@@ -166,3 +167,19 @@ export const listComparisons = async (req,res,next) =>{
         next(err);
     }
 };
+
+// GET /api/comparisons/:id
+export const getComparison = async (req,res,next) => {
+    try{
+        const comparison = req.comparison;
+
+        if(comparison.status !== "done"){
+            return res.status(400).json({message : "This comparison hasn't been run yet"});
+        }
+
+        res.json(await getReport(comparison));
+    }
+    catch(err){
+        next(err);
+    }
+}
