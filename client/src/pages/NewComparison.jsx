@@ -9,7 +9,7 @@ import closeIcon from "../assets/close.svg";
 import plusPurpleIcon from "../assets/plus-purple.svg";
 import ThresholdSlider from "../components/ThresholdSlider";
 
-const ACCEPT = ".zip , .cpp , .cc , .h , .hpp , .java , .py";
+const ACCEPT = ".zip,.cpp,.cc,.h,.hpp,.java,.py";
 
 // " · 2 non-code files skipped" (or nothing)
 function skippedNote(skipped){
@@ -23,7 +23,7 @@ export default function NewComparison() {
     const [threshold , setThreshold] = useState(50);
     const [showStarter , setShowStarter] = useState(false);
     const fileInputRef = useRef(null);
-    const [draft , setDraft] = useState(false);
+    const [draft , setDraft] = useState(null);
     const [uploading , setUploading] = useState(false);
     const [uploadError, setUploadError] =useState("");
     const [dragging , setDragging] = useState(false);
@@ -189,7 +189,7 @@ export default function NewComparison() {
                                     type ="button"
                                     onClick={() => fileInputRef.current.click()}
                                     disabled = {uploading}
-                                    className="h-11 px-6 rounded-full border border-line bg-surface text-primary text-[15px] font-semibold hover:bg-primary-light transition-colors disabled:cursor-not-allowed"
+                                    className="h-11 px-6 rounded-full border border-line bg-surface text-primary text-[15px] font-semibold hover:bg-primary-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     Browse
                                 </button>
@@ -226,7 +226,7 @@ export default function NewComparison() {
                                 <button
                                     type ="button"
                                     onClick={removeDraft}
-                                    aria-label = "Remove labels"
+                                    aria-label = "Remove files"
                                     className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-bg transition-colors"
                                 >
                                     <img src={closeIcon} alt="" className="w-4 h-4"/>
