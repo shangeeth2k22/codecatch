@@ -183,3 +183,33 @@ export const getComparison = async (req,res,next) => {
         next(err);
     }
 }
+
+// PATCH /api/comparisons/:id/threshold
+export const changeThreshold = async (req,res,next) => {
+    try{
+        const comparison = req.comparison;
+        
+        if(comparison.status !== "done"){
+            return res.status(400).json({message : "This comparison hasn't been run yet"});
+        }
+
+        const threshold = Number(req.body?.threshold);
+        if(!Number.isInteger(threshold) || threshold < 1 || threshold > 100){
+            return res.status(400).json({message : "Threshold must be 1-100"});
+        }
+
+        // New threshold → new groups
+        comparison.threshold = threshold;
+        const report = await getReport(comparison);
+
+        // Keep the Home card's red group count correct too
+        comparison.redGroupCount = report.groups.length;
+        await comparison.save();
+
+        res.json(report);
+
+    }
+    catch(err){
+        next(err);
+    }
+}

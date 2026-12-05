@@ -45,7 +45,7 @@ export async function getReport(comparison){
         name : comparison.name,
         language : comparison.language,
         fileCount : comparison.fileCount,
-        paircount : comparison.pairCount,
+        pairCount : comparison.pairCount,
         highestScore : comparison.highestScore,
         threshold,
         skipped : comparison.skipped,
