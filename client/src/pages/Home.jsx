@@ -8,11 +8,7 @@ import arrowIcon from "../assets/arrow-right.svg";
 import alertIcon from "../assets/alert.svg";
 import checkIcon from "../assets/check-circle.svg";
 import { LANGUAGE_NAMES } from "../utils/language";
-
-// "2026-11-27" -> "27 Nov"
-function shortDate(date){
-    return new Date(date).toLocaleDateString("en-GB" , { day : "numeric" , month : "short"});
-}
+import { shortDate } from "../utils/date";
 
 // One card in the "Recent" grid
 function ComparisonCard({c}) {
