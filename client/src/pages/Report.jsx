@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import api from "../api/client";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import TopBar from "../components/TopBar";
 import { LANGUAGE_NAMES } from "../utils/language";
 import { shortDate } from "../utils/date";
@@ -217,10 +217,88 @@ function GreenRow({ clean }){
   )
 }
 
+// "Are you sure?" box for Delete
+function DeleteDialog({name , onCancel , onConfirm}){
+  const [deleting ,setDeleting] = useState(false);
+  const [error ,setError]  = useState("");
+
+  // Esc closes the box
+  useEffect(() => {
+    function onKey(e){
+      if(e.key === "Escape"){
+        onCancel();
+      }
+    }
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown",onKey);
+    
+  },[onCancel]);
+
+  async function handleDelete(){
+    setDeleting(true);
+    setError("");
+    try{
+      await onConfirm();
+    }
+    catch(err){
+      setError(err.response?.data?.message || "Couldn't delete report. Try again.");
+      setDeleting(false);
+    }
+  }
+
+  return(
+    <div
+            onClick={onCancel}
+            className="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center px-5"
+        >
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="delete-title"
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-[420px] bg-surface rounded-[20px] p-6 flex flex-col gap-4 shadow-[0_20px_50px_rgba(31,33,64,0.25)]"
+            >
+                <div className="flex flex-col gap-1.5">
+                    <h2 id="delete-title" className="text-xl font-bold">Delete "{name}"?</h2>
+                    <p className="text-[15px] text-muted">
+                        Its files and results will be removed. This can't be undone.
+                    </p>
+                </div>
+
+                {error && <p className="text-sm font-medium text-alert">{error}</p>}
+
+                <div className="flex justify-end gap-2">
+                    <button
+                        type="button"
+                        onClick={onCancel}
+                        disabled={deleting}
+                        autoFocus
+                        className="h-11 px-5 rounded-full border border-line text-ink text-[15px] font-semibold hover:bg-bg transition-colors"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleDelete}
+                        disabled={deleting}
+                        className="h-11 px-5 rounded-full bg-alert text-white text-[15px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-60"
+                    >
+                        {deleting ? "Deleting..." : "Delete"}
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+  );
+}
+
+
 export default function Report(){
   const { id } = useParams();  // the :id from the URL /c/:id
   const [report , setReport] = useState(null);
   const [error , setError] = useState("");
+  const [confirmDelete , setConfirmDelete] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(()=>{
     async function load(){
@@ -239,6 +317,11 @@ export default function Report(){
   async function changeThreshold(value){
     const res = await api.patch(`/comparisons/${id}/threshold`, { threshold : value});
     setReport(res.data);
+  }
+
+  async function deleteComparison(){
+    await api.delete(`/comparisons/${id}`);
+    navigate("/", {replace : true});
   }
 
   // Still loading, or it failed
@@ -289,6 +372,7 @@ export default function Report(){
               type = "button"
               aria-label="Delete comparison"
               title = "Delete"
+              onClick={() => setConfirmDelete(true)}
               className="w-11 h-11 rounded-full border border-line bg-surface flex items-center justify-center hover:bg-alert-light transition-colors"
             >
               <img src={trashIcon} alt="" className="w-[18px] h-[18px]"/>
@@ -313,6 +397,14 @@ export default function Report(){
           See all {report.pairCount} pairs →
         </Link>
       </main>
+
+      {confirmDelete && (
+        <DeleteDialog  
+          name = {report.name}
+          onCancel={()=> setConfirmDelete(false)}
+          onConfirm={deleteComparison}
+        />
+      )}
     </div>
   )
 }
