@@ -25,6 +25,43 @@ function PairRow({ pair , threshold }){
     )
 }
 
+const TABS = [
+    { value : "pairs" , label : "Pairs"},
+    { value : "files" , label : "By file"}
+]
+
+// Fake data for now
+const FAKE_FILES = [
+    { id : "f1", label : "original.cpp", bestScore : 100, bestMatch : "renamed.cpp" },
+    { id : "f2", label : "renamed.cpp", bestScore : 100, bestMatch : "original.cpp" },
+    { id : "f3", label : "reordered.cpp", bestScore : 90, bestMatch : "renamed.cpp" },
+    { id : "f4", label : "different.cpp", bestScore : 15, bestMatch : "original.cpp" }
+];
+
+// One file: its highest score + the file it matches most
+function FileRow({ file , threshold}){
+    const red = file.bestScore >= threshold;
+
+    return(
+        <button
+            type="button"
+            className="w-full min-h-14 px-3 py-2 rounded-xl bg-white flex items-center gap-3 text-left hover:bg-primary-light transition-colors"
+        >
+            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${red ? "bg-alert" : "bg-clear"}`} />
+            <span className="flex-1 min-w-0 flex flex-col">
+                <span className="text-[15px] font-medium truncate">{file.label}</span>
+                <span className="text-sm text-muted truncate">
+                    Best match: {file.bestMatch || "none"}
+                </span>
+            </span>
+            <span className={`flex items-center gap-2.5 text-[15px] font-semibold ${red ? "text-alert" : "text-muted"}`}>
+                {file.bestScore}%
+                <img src={chevronRight} alt="" className="w-4 h-4" />
+            </span>
+        </button>
+    );
+}
+
 export default function AllPairs(){
     const { id } = useParams(); // the comparison id from /c/:id/pairs
     const [search ,setSearch] = useState("");
@@ -34,6 +71,7 @@ export default function AllPairs(){
     const [data,setData] = useState(null);
     const [error , setError] = useState("");
     const [loading, setLoading] = useState(true);
+    const [view, setView] = useState("pairs");
 
     // Wait until typing stops (300 ms), then search from page 1
     useEffect(() => {
@@ -122,6 +160,26 @@ export default function AllPairs(){
                     
                 </div>
 
+                {/* Tabs */}
+                <div role="tablist" className="flex gap-6 border-b border-line">
+                    {TABS.map((t)=> (
+                        <button
+                            key = {t.value}
+                            type = "button"
+                            role="tab"
+                            aria-selected={view === t.value}
+                            onClick={()=>setView(t.value)}
+                            className={`h-11 -mb-px border-b-2 text-[15px] font-semibold transition-colors ${
+                                view === t.value
+                                   ? "border-primary text-primary"
+                                   : "border-transparent text-muted hover:text-ink"
+                            }`}
+                        >
+                            {t.label}
+                        </button>
+                    ))}
+                </div>
+
                 {/*search + filter*/}
                 <div className="flex flex-wrap items-center gap-3">
                     <div className="flex-[1_1_280px] h-11 px-4 rounded-full bg-surface border border-line flex items-center gap-2.5 focus-within:border-primary">
@@ -155,6 +213,8 @@ export default function AllPairs(){
                 </div>
 
                 {/* The list */}
+                {view === "pairs" && (
+                    <>
                 <div className={`bg-surface rounded-2xl shadow-soft p-3 flex flex-col gap-1 transition-opacity ${loading ? "opacity-60" : ""}`}>
                     {data.pairs.length === 0 ? (
                         <p className="px-3 py-6 text-center text-muted">No pairs match.</p>
@@ -187,6 +247,16 @@ export default function AllPairs(){
                         >
                             Next ›
                         </button>
+                    </div>
+                )}
+                    </>
+                )}
+
+                { view === "files" && (
+                    <div className="bg-surface rounded-2xl shadow-soft p-3 flex flex-col gap-1">
+                        {FAKE_FILES.map((f) => (
+                            <FileRow key={f.id} file={f} threshold={data.threshold} />
+                            ))}
                     </div>
                 )}
             </main>
