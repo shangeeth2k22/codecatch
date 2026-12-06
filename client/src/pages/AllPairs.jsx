@@ -30,21 +30,15 @@ const TABS = [
     { value : "files" , label : "By file"}
 ]
 
-// Fake data for now
-const FAKE_FILES = [
-    { id : "f1", label : "original.cpp", bestScore : 100, bestMatch : "renamed.cpp" },
-    { id : "f2", label : "renamed.cpp", bestScore : 100, bestMatch : "original.cpp" },
-    { id : "f3", label : "reordered.cpp", bestScore : 90, bestMatch : "renamed.cpp" },
-    { id : "f4", label : "different.cpp", bestScore : 15, bestMatch : "original.cpp" }
-];
 
 // One file: its highest score + the file it matches most
-function FileRow({ file , threshold}){
+function FileRow({ file , threshold, onOpen}){
     const red = file.bestScore >= threshold;
 
     return(
         <button
             type="button"
+            onClick={onOpen}
             className="w-full min-h-14 px-3 py-2 rounded-xl bg-white flex items-center gap-3 text-left hover:bg-primary-light transition-colors"
         >
             <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${red ? "bg-alert" : "bg-clear"}`} />
@@ -72,6 +66,8 @@ export default function AllPairs(){
     const [error , setError] = useState("");
     const [loading, setLoading] = useState(true);
     const [view, setView] = useState("pairs");
+    const [files, setFiles] = useState(null);
+    const [filesError , setFilesError] = useState("");
 
     // Wait until typing stops (300 ms), then search from page 1
     useEffect(() => {
@@ -113,6 +109,42 @@ export default function AllPairs(){
         return () => { ignore = true;};
     },[id,page,query,filter]);
 
+    // Load the files once, the first time the By file tab opens
+    useEffect(()=> {
+        if(view !== "files" || files){
+            return;
+        }
+
+        let ignore = false;
+
+        async function loadFiles(){
+            try{
+                const res = await api.get(`/comparisons/${id}/files`);
+
+                if(!ignore){
+                    setFiles(res.data.files);
+                }
+            }
+            catch(err){
+                if(!ignore){
+                    setFilesError(err.response?.data?.message || "Couldn't load the files. Refresh to try again.")
+                }
+            }
+        }
+        loadFiles();
+
+        return () => { ignore = true;};
+    },[id, view, files]);
+
+    // Click a file → Pairs tab, searched by that file's name
+    function openFile(label){
+        setSearch(label);
+        setQuery(label);
+        setFilter("");
+        setPage(1);
+        setView("pairs");
+    }
+
     function pickFilter(value){
        setFilter(value);
        setPage(1);
@@ -142,6 +174,24 @@ export default function AllPairs(){
         {value : "green" , label : `< ${data.threshold}%`}
     ];
 
+    // By file: search + filter in the browser (max 200 files, so it's fast)
+    const shownFiles = (files ?? []).filter((f) => {
+        if (query && !f.label.toLowerCase().includes(query.toLowerCase())) return false;
+        if (filter === "red") return f.bestScore >= data.threshold;
+        if (filter === "green") return f.bestScore < data.threshold;
+        return true;
+    });
+
+    // End of the subtitle: how many match
+    let countText = "";
+    if (view === "pairs" && (query || filter)) {
+        countText = ` · ${data.total} match`;
+    }
+    if (view === "files" && files) {
+        countText = ` · ${files.length} files`;
+        if (query || filter) countText += ` · ${shownFiles.length} match`;
+    }
+
     return(
         <div className="min-h-screen">
             <TopBar />
@@ -155,7 +205,7 @@ export default function AllPairs(){
                     <h1 className="text-[28px] font-semibold tracking-tight">All pairs</h1>
                     <span className="text-[15px] text-muted">
                         {data.name} · {data.pairCount} {data.pairCount === 1 ? "pair" : "pairs"}
-                        {(query || filter) && ` · ${data.total} match`}
+                        {countText}
                     </span>
                     
                 </div>
@@ -252,11 +302,24 @@ export default function AllPairs(){
                     </>
                 )}
 
-                { view === "files" && (
+                {view === "files" && (
                     <div className="bg-surface rounded-2xl shadow-soft p-3 flex flex-col gap-1">
-                        {FAKE_FILES.map((f) => (
-                            <FileRow key={f.id} file={f} threshold={data.threshold} />
-                            ))}
+                        {filesError ? (
+                            <p className="px-3 py-6 text-center text-alert font-medium">{filesError}</p>
+                        ) : !files ? (
+                            <p className="px-3 py-6 text-center text-muted">Loading...</p>
+                        ) : shownFiles.length === 0 ? (
+                            <p className="px-3 py-6 text-center text-muted">No files match.</p>
+                        ) : (
+                            shownFiles.map((f) => (
+                                <FileRow
+                                    key={f.id}
+                                    file={f}
+                                    threshold={data.threshold}
+                                    onOpen={() => openFile(f.label)}
+                                />
+                            ))
+                        )}
                     </div>
                 )}
             </main>
