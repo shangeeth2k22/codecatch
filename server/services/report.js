@@ -17,6 +17,23 @@ export async function getReport(comparison){
         .sort({ score : -1})
         .lean();
 
+    // How many pairs are in each 10% range (for the chart)
+    const buckets = await Pair.aggregate([
+        {$match : {
+            comparison : comparison._id
+        }},
+        { $bucket : {
+            groupBy : "$score",
+            boundaries : [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 101],
+            output : { count : {$sum : 1}}
+        }}
+    ]);
+
+    // $bucket skips empty ranges, so give those a count of 0
+    const bands = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((from) => ({
+        from,
+        count : buckets.find((b)=> b._id === from )?.count ?? 0
+    }));
     
     //file id → label, so we can show names instead of ids
     const labelOf = new Map(files.map((f) => [String(f._id) , f.label]));
@@ -52,7 +69,8 @@ export async function getReport(comparison){
         createdAt : comparison.createdAt,
         copiedCount : copied.size,
         groups,
-        clean
+        clean,
+        bands
     };
 
 }

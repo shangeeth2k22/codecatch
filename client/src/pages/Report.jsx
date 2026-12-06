@@ -254,19 +254,7 @@ function SkippedRow({ skipped }){
   )
 }
 
-// Fake chart data for now
-const FAKE_BANDS = [
-  { from : 0, count : 9 },
-  { from : 10, count : 12 },
-  { from : 20, count : 8 },
-  { from : 30, count : 6 },
-  { from : 40, count : 3 },
-  { from : 50, count : 1 },
-  { from : 60, count : 2 },
-  { from : 70, count : 0 },
-  { from : 80, count : 2 },
-  { from : 90, count : 2 }
-];
+
 
 // Bar chart: how many pairs are in each 10% range
 function ScoreChart({ bands , threshold}){
@@ -518,7 +506,7 @@ export default function Report(){
           {report.skipped.length > 0 && <SkippedRow skipped={report.skipped} />}
         </div>
 
-        <ScoreChart bands={FAKE_BANDS} threshold={report.threshold} />
+        <ScoreChart bands={report.bands} threshold={report.threshold} />
 
         <Link
           to = {`/c/${id}/pairs`}
