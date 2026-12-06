@@ -282,3 +282,34 @@ export const listPairs = async (req,res,next) => {
         next(err);
     }
 };
+
+// GET /api/comparisons/:id/files
+export const listFiles = async (req,res,next) => {
+    try{
+        const comparison = req.comparison;
+
+        if(comparison.status !== "done"){
+            return res.status(400).json({message : "This comparison hasn't been run yet"});
+        }
+
+        // Every file once: its best score + the name of its best match
+        const files = await CodeFile.find({comparison : comparison._id})
+            .select("label bestScore bestMatch")
+            .populate("bestMatch","label")
+            .sort({ bestScore : -1 , label : 1})
+            .lean();
+
+        res.json({
+            threshold : comparison.threshold,
+            files : files.map((f) => ({
+                id : f._id,
+                label : f.label,
+                bestScore : f.bestScore,
+                bestMatch : f.bestMatch?.label ?? null
+            }))
+        });
+    }
+    catch(err){
+        next(err);
+    }
+}
