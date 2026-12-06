@@ -59,6 +59,37 @@ function CodePanel({ file, side , blocks , active}){
     )
 }
 
+// Phone: only the lines of the selected match, from one file
+function MatchCard({ file, start, end }){
+    const lines = file.code.split(/\r?\n/).slice(start - 1, end);
+
+    return(
+        <section className="bg-white rounded-2xl shadow-soft overflow-hidden">
+            <div className="px-4 py-3 border-b border-line flex justify-between gap-2 text-sm">
+                <span className="font-semibold truncate">{file.label}</span>
+                <span className="text-muted shrink-0">lines {start}–{end}</span>
+            </div>
+
+            <div className="overflow-x-auto bg-match py-1.5 font-mono text-[13px] leading-[22px] [font-variant-ligatures:none]">
+                <div className="w-max min-w-full">
+                    {lines.map((text, i) => {
+                        const num = start + i;
+
+                        return(
+                            <div key={num} className="flex">
+                                <span className="w-9 shrink-0 pr-3 text-right text-muted select-none">
+                                    {num}
+                                </span>
+                                <span className="whitespace-pre pr-4">{text}</span>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </section>
+    );
+}
+
 export default function SideBySide(){
     const { id } = useParams();
     const [data , setData] = useState(null);
@@ -109,6 +140,7 @@ export default function SideBySide(){
 
     const total = data.blocks.length;
     const red = data.score >= data.threshold;
+    const match = data.blocks[active];
 
     // Select match n, then scroll so its first line is in the middle of the screen
     function goTo(n){
@@ -179,10 +211,19 @@ export default function SideBySide(){
                 
 
                 {/* Two files */}
-                <div className="flex flex-wrap gap-4">
+                <div className={`${total > 0 ? "hidden md:flex" : "flex"} flex-wrap gap-4`}>
                     <CodePanel file={data.a} side="a" blocks={data.blocks} active={active}/>
                     <CodePanel file={data.b} side="b" blocks={data.blocks} active={active}/>
                 </div>
+
+                {/* Phone: only the selected match from both files */}
+                {total > 0 && (
+                    <div className="flex md:hidden flex-col gap-3">
+                        <MatchCard file={data.a} start={match.aStart} end={match.aEnd} />
+                        <MatchCard file={data.b} start={match.bStart} end={match.bEnd} />
+                        <p className="text-center text-[13px] text-muted">Tap › to see the next match</p>
+                    </div>
+                )}
             </main>
         </div>
     );
