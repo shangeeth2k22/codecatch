@@ -1,27 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import TopBar from "../components/TopBar";
 import chevronRight from "../assets/chevron-right.svg";
 import searchIcon from "../assets/search.svg";
-
-// Fake page of pairs
-const FAKE = {
-    name : "CO3265 Lab 3",
-    threshold : 50,
-    page : 1,
-    pages : 3,
-    total : 120,
-    pairs : [
-        { id : "p1", a : "Kamal", b : "Nimal", score : 87 },
-        { id : "p2", a : "Nimal", b : "Saman", score : 85 },
-        { id : "p3", a : "Kamal", b : "Saman", score : 82 },
-        { id : "p4", a : "Ruwan", b : "Amal", score : 64 },
-        { id : "p5", a : "Sunil", b : "Kasun", score : 41 },
-        { id : "p6", a : "Amal", b : "Tharindu", score : 38 },
-        { id : "p7", a : "Kasun", b : "Dilan", score : 34 },
-        { id : "p8", a : "Nuwan", b : "Dilan", score : 21 }
-    ]
-};
+import api from "../api/client";
 
 // One pair: click → side-by-side
 function PairRow({ pair , threshold }){
@@ -48,7 +30,73 @@ export default function AllPairs(){
     const [search ,setSearch] = useState("");
     const [filter, setFilter] = useState("");
     const [page, setPage] = useState(1);
-    const data = FAKE;
+    const [query,setQuery] = useState("");
+    const [data,setData] = useState(null);
+    const [error , setError] = useState("");
+    const [loading, setLoading] = useState(true);
+
+    // Wait until typing stops (300 ms), then search from page 1
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setQuery(search.trim());
+            setPage(1);
+        }, 300);
+        return ()=> clearTimeout(timer);
+    },[search]);
+
+    // Ask the server whenever the page, search or filter changes
+    useEffect(()=>{
+        let ignore = false;
+
+        async function load(){
+            setLoading(true);
+            try{
+                const res = await api.get(`/comparisons/${id}/pairs`, {
+                  params : { page , search : query, filter}
+             });
+              if(!ignore){
+                  setData(res.data);
+                 setError("");
+              }
+          }
+          catch(err){
+             if(!ignore){
+                 setError(err.response?.data?.message || "Couldn't load the pairs. Refresh to try again.")
+             }
+         }
+         finally{
+              if(!ignore){
+                 setLoading(false);
+             }
+          }
+       }
+        load();
+
+        return () => { ignore = true;};
+    },[id,page,query,filter]);
+
+    function pickFilter(value){
+       setFilter(value);
+       setPage(1);
+    }
+
+    // First load, or it failed
+    if(error || !data){
+       return(
+         <div className="min-h-screen">
+              <TopBar />
+
+              <main className="max-w-[1000px] mx-auto px-5 pt-7 flex flex-col gap-4">
+                <Link to={`/c/${id}`} className="self-start text-sm font-medium text-primary hover:text-primary-dark ">
+                     ‹ Report
+                </Link>
+                <p className={error ? "text-alert font-medium" : "text-muted"}>
+                    {error || "Loading..."}
+                </p>
+             </main>
+        </div>
+    )
+    }
 
     const filters = [
         {value : "" , label: "All"},
@@ -68,8 +116,10 @@ export default function AllPairs(){
                     </Link>
                     <h1 className="text-[28px] font-semibold tracking-tight">All pairs</h1>
                     <span className="text-[15px] text-muted">
-                        {data.name} · {data.total} {data.total === 1 ? "pair" : "pairs"}
+                        {data.name} · {data.pairCount} {data.pairCount === 1 ? "pair" : "pairs"}
+                        {(query || filter) && ` · ${data.total} match`}
                     </span>
+                    
                 </div>
 
                 {/*search + filter*/}
@@ -92,7 +142,7 @@ export default function AllPairs(){
                             <button
                                 key ={f.value}
                                 type="button"
-                                onClick={() => setFilter(f.value)}
+                                onClick={() => pickFilter(f.value)}
                                 aria-pressed = {filter === f.value}
                                 className= {`h-9 px-4 rounded-full text-sm font-semibold transition-colors ${
                                     filter === f.value ? "bg-primary text-white" : "text-muted hover:text-ink"
@@ -105,7 +155,7 @@ export default function AllPairs(){
                 </div>
 
                 {/* The list */}
-                <div className="bg-surface rounded-2xl shadow-soft p-3 flex flex-col gap-1">
+                <div className={`bg-surface rounded-2xl shadow-soft p-3 flex flex-col gap-1 transition-opacity ${loading ? "opacity-60" : ""}`}>
                     {data.pairs.length === 0 ? (
                         <p className="px-3 py-6 text-center text-muted">No pairs match.</p>
                     ) : (

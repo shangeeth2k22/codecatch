@@ -264,6 +264,9 @@ export const listPairs = async (req,res,next) => {
             .lean();
 
         res.json({
+            name : comparison.name,
+            threshold : comparison.threshold,
+            pairCount : comparison.pairCount,
             page,
             pages : Math.max(1, Math.ceil(total / PAGE_SIZE)),
             total,
