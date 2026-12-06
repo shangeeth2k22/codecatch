@@ -254,6 +254,96 @@ function SkippedRow({ skipped }){
   )
 }
 
+// Fake chart data for now
+const FAKE_BANDS = [
+  { from : 0, count : 9 },
+  { from : 10, count : 12 },
+  { from : 20, count : 8 },
+  { from : 30, count : 6 },
+  { from : 40, count : 3 },
+  { from : 50, count : 1 },
+  { from : 60, count : 2 },
+  { from : 70, count : 0 },
+  { from : 80, count : 2 },
+  { from : 90, count : 2 }
+];
+
+// Bar chart: how many pairs are in each 10% range
+function ScoreChart({ bands , threshold}){
+  const max = Math.max(...bands.map((b) => b.count));
+  const summary = bands
+    .map((b) => `${b.from} to ${b.from + 10}%: ${b.count}`)
+    .join(", ");
+
+    return(
+      <section className="bg-surface rounded-2xl shadow-soft p-5 flex flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2 className="text-base font-semibold">Score spread</h2>
+          <span className="text-sm text-muted">Number of pairs in each score range</span>
+        </div>
+
+        {/* The bars */}
+        <div
+          role="img"
+          aria-label = {`Pairs in each score range: ${summary}`}
+          className="relative h-44 mt-6 flex border-b border-line"
+        >
+          {bands.map((b)=> {
+            const height = max === 0 ? 0 : (b.count/max)*100;
+            const red = b.from + 10 > threshold;
+
+            return(
+              <div key={b.from} className="flex-1 px-0.5 sm:px-1 flex flex-col items-center gap-1">
+                <span className="text-xs font-semibold text-muted">{b.count}</span>
+                <div className="flex-1 w-full flex items-end">
+                  <div
+                    title = {`${b.from}-${b.from + 10}%: ${b.count} pairs`}
+                    style = {{height : `${height}%`}}
+                    className={`w-full rounded-t-md ${red ? "bg-alert" : "bg-clear"}`}
+                  />
+                </div>
+              </div>
+            );
+
+          })}
+
+          {/* Dashed threshold line */}
+          <div 
+            style={{left : `${threshold}%`}}
+            className="absolute -top-6 bottom-0 border-l-2 border-dashed border-ink/50"
+          >
+            <span className={`absolute top-0 text-xs font-semibold whitespace-nowrap ${threshold > 85 ? "right-1.5" : "left-1.5"}`}>
+              {threshold}%
+            </span>
+          </div>
+        </div>
+
+        {/* Score labels under the bars */}
+        <div className="relative h-4 text-xs text-muted">
+          {[0,20,40,60,80,100].map((n)=> (
+              <span
+                key = {n}
+                style = {{left : `${n}%`}}
+                className={`absolute ${n === 0 ? "" : n === 100 ? "-translate-x-full" : "-translate-x-1/2"}`}
+              >
+                {n}%
+              </span>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+          <span className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-sm bg-alert" /> At or above {threshold}%
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-sm bg-clear" /> Below {threshold}%
+          </span>
+        </div>
+      </section>
+    )
+}
+
+
 // "Are you sure?" box for Delete
 function DeleteDialog({name , onCancel , onConfirm}){
   const [deleting ,setDeleting] = useState(false);
@@ -427,6 +517,8 @@ export default function Report(){
           {report.clean.length > 0 && <GreenRow clean={report.clean} />}
           {report.skipped.length > 0 && <SkippedRow skipped={report.skipped} />}
         </div>
+
+        <ScoreChart bands={FAKE_BANDS} threshold={report.threshold} />
 
         <Link
           to = {`/c/${id}/pairs`}
