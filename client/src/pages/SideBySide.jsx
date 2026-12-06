@@ -1,81 +1,21 @@
-import { Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useParams } from "react-router-dom";
 import TopBar from "../components/TopBar";
 import chevronLeft from "../assets/chevron-left.svg";
 import chevronRightWhite from "../assets/chevron-right-white.svg";
+import api from "../api/client";
 
-// Fake data for now
-const FAKE = {
-    score : 87,
-    threshold : 50,
-    comparison : { id : "123", name : "Lab 3" },
-    a : {
-        label : "Kamal.cpp",
-        code : `#include <iostream>
-using namespace std;
-
-int findMax(int arr[], int n) {
-    int maxVal = arr[0];
-    for (int i = 1; i < n; i++) {
-        if (arr[i] > maxVal) {
-            maxVal = arr[i];
-        }
-    }
-    return maxVal;
-}
-
-int main() {
-    int n;
-    cin >> n;
-    int arr[100];
-    for (int i = 0; i < n; i++) {
-        cin >> arr[i];
-    }
-    cout << "Max: " << findMax(arr, n) << endl;
-    return 0;
-}`
-    },
-    b : {
-        label : "Nimal.cpp",
-        code : `#include <iostream>
-using namespace std;
-
-// finds the biggest number
-int getLargest(int nums[], int size) {
-    int best = nums[0];
-    for (int k = 1; k < size; k++) {
-        if (nums[k] > best) {
-            best = nums[k];
-        }
-    }
-    return best;
-}
-
-int main() {
-    int size;
-    cout << "Enter size: ";
-    cin >> size;
-    int nums[100];
-    for (int k = 0; k < size; k++) {
-        cin >> nums[k];
-    }
-    cout << "Max: " << getLargest(nums, size) << endl;
-    return 0;
-}`
-    },
-    blocks : [
-        { aStart : 4, aEnd : 12, bStart : 5, bEnd : 13 },
-        { aStart : 14, aEnd : 16, bStart : 15, bEnd : 18 },
-        { aStart : 17, aEnd : 23, bStart : 19, bEnd : 25 }
-    ]
-};
-
-// Which block is this line in? (-1 = not in any block)
-function findBlock(blocks, side, num){
-    return blocks.findIndex((b) =>
-        side === "a"
+//Is this line inside block b?
+function inBlock( b, side, num){
+    return side === "a"
             ? num >= b.aStart && num <= b.aEnd
             : num >= b.bStart && num <= b.bEnd
-    );
+
+}
+
+// Which block is this line in? (-1 = not in any block)
+function findBlock(blocks,side,num){
+    return blocks.findIndex((b) => inBlock(b,side,num));
 }
 
 // One file: name on top, then every line with its number
@@ -88,12 +28,12 @@ function CodePanel({ file, side , blocks , active}){
                 <span className="text-[15px] font-semibold">{file.label}</span>
             </div>
 
-            <div className="overflow-x-auto py-2 font-mono text-sm leading-6">
+            <div className="overflow-x-auto py-2 font-mono text-sm leading-6 [font-variant-ligatures:none]">
                 <div className="w-max min-w-full">
                     {lines.map((text ,i) => {
                         const num = i + 1;
                         const block = findBlock(blocks,side,num);
-                        const current = block !== -1 && block === active;
+                        const current = blocks.length > 0 && inBlock(blocks[active] , side , num);
 
                         let bg= "bg-white";
                         if(current){
@@ -104,7 +44,7 @@ function CodePanel({ file, side , blocks , active}){
                         }
 
                         return(
-                            <div key={num} className={`flex ${bg}`}>
+                            <div key={num} id={`${side}-${num}`} className={`flex ${bg}`}>
                                 <span className={`w-[3px] shrink-0 ${current ? "bg-primary" : ""}`} />
                                 <span className="w-12 shrink-0 pr-4 text-right text-muted select-none">
                                     {num}
@@ -120,9 +60,72 @@ function CodePanel({ file, side , blocks , active}){
 }
 
 export default function SideBySide(){
-    const data = FAKE;
-    const active = 0;   // which match is selected
+    const { id } = useParams();
+    const [data , setData] = useState(null);
+    const [error , setError] = useState("");
+    const [active , setActive] = useState(0);
+
+    // Load the pair (both files + matching blocks)
+    useEffect(() => {
+        let ignore = false;
+
+        async function load(){
+            try{
+                const res = await api.get(`/pairs/${id}`);
+                if(!ignore){
+                    setData(res.data);
+                    setActive(0);
+                    setError("");
+                }
+            }
+            catch(err){
+                if(!ignore){
+                    setError(err.response?.data?.message || "Couldn't load this pair. Refresh to try again.")
+                }
+            }
+        }
+        load();
+
+        return ()=> { ignore = true;};
+    },[id]);
+
+    // Still loading, or it failed
+    if(error || !data){
+        return(
+            <div className="min-h-screen">
+                <TopBar />
+
+                <main className="max-w-[1280px] mx-auto px-5 pt-7 flex flex-col gap-4">
+                    <Link to="/" className="self-start text-sm font-medium text-primary hover:text-primary-dark">
+                        ‹ Home
+                    </Link>
+                    <p className={error ? "text-alert font-medium" : "text-muted"}>
+                        {error || "Loading..."}
+                    </p>
+                </main>
+            </div>
+        );
+    }
+
+    const total = data.blocks.length;
     const red = data.score >= data.threshold;
+
+    // Select match n, then scroll so its first line is in the middle of the screen
+    function goTo(n){
+        setActive(n);
+        document
+            .getElementById(`a-${data.blocks[n].aStart}`)
+            ?.scrollIntoView({ behavior : "smooth", block : "center" });
+    }
+
+    // After the last match, Next goes back to the first (and Previous the other way)
+    function next(){
+        goTo((active + 1) % total);
+    }
+
+    function previous(){
+        goTo((active - 1 + total) % total);
+    }
 
     return(
         <div className="min-h-screen">
@@ -148,25 +151,32 @@ export default function SideBySide(){
                 </div>
 
                 {/* Match N of M + previous / Next */}
-                <div className="self-center flex items-center gap-3.5 p-1.5 rounded-full bg-surface shadow-soft">
-                    <button
-                        type = "button"
-                        aria-label = "Previous match"
-                        className="w-11 h-11 rounded-full bg-white flex items-center justify-center hover:bg-primary-light transition-colors"
-                    >
-                        <img src={chevronLeft} alt="" className="w-4 h-4" />
-                    </button>
-                    <span className="min-w-[110px] text-center text-[15px] font-semibold">
-                        Match {active+1} of {data.blocks.length}
-                    </span>
-                    <button
-                        type="button"
-                        aria-label = "Next match"
-                        className="w-11 h-11 rounded-full bg-primary flex items-center justify-center hover:bg-primary-dark transition-colors"
-                    >
-                        <img src={chevronRightWhite} alt="" className="w-4 h-4" />
-                    </button>
-                </div>
+                { total === 0 ? (
+                    <p className="self-center text-[15px] text-muted">No matching lines in these two files.</p>
+                ) : (
+                    <div className="self-center flex items-center gap-3.5 p-1.5 rounded-full bg-surface shadow-soft">
+                        <button
+                            type = "button"
+                            onClick={previous}
+                            aria-label = "Previous match"
+                            className="w-11 h-11 rounded-full bg-white flex items-center justify-center hover:bg-primary-light transition-colors"
+                        >
+                            <img src={chevronLeft} alt="" className="w-4 h-4" />
+                        </button>
+                        <span className="min-w-[110px] text-center text-[15px] font-semibold">
+                             Match {active+1} of {total}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={next}
+                            aria-label = "Next match"
+                            className="w-11 h-11 rounded-full bg-primary flex items-center justify-center hover:bg-primary-dark transition-colors"
+                        >
+                            <img src={chevronRightWhite} alt="" className="w-4 h-4" />
+                        </button>
+                    </div>
+                )}
+                
 
                 {/* Two files */}
                 <div className="flex flex-wrap gap-4">
