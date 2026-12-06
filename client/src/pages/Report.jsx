@@ -11,6 +11,7 @@ import trashIcon from "../assets/trash.svg";
 import editIcon from "../assets/edit.svg";
 import chevronDown from "../assets/chevron-down.svg";
 import chevronRight from "../assets/chevron-right.svg";
+import { downloadReportPdf } from "../utils/reportPdf";
 
 const GREEN_PREVIEW = 8;
 
@@ -478,6 +479,7 @@ export default function Report(){
               type ="button"
               aria-label = "Download PDF"
               title = "Download PDF"
+              onClick={() => downloadReportPdf(report)}
               className="w-11 h-11 rounded-full border border-line bg-surface flex items-center justify-center hover:bg-primary-light transition-colors"
             >
               <img src={downloadIcon} alt="" className="w-[18px] h-[18px]" />
