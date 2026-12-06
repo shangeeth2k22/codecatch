@@ -67,6 +67,20 @@ export function downloadReportPdf(report){
 
     }
 
+     // A whole table; the header row is repeated on each new page
+     function table(headers , rows ,cols){
+        need(ROW_H * 2);
+        row(headers , cols , true);
+        rows.forEach((cells) => {
+            if(y + ROW_H > BOTTOM){
+                need(ROW_H *2);
+                row(headers, cols , true);
+            }
+            row(cells,cols);
+        });
+        y += 6;
+     }
+
     // Numbered section title, e.g. "2. Copy groups"
     function heading(text){
         need(20);
@@ -87,7 +101,7 @@ export function downloadReportPdf(report){
     doc.line(MARGIN,y,PAGE_W - MARGIN,y);
     y += 8;
 
-    //Details
+    //1.Details
     heading("1. Details");
     const half = [{w : 55} , { w : WIDTH - 55}];
     [
@@ -101,7 +115,7 @@ export function downloadReportPdf(report){
     ].forEach((cells) => row(cells, half));
     y += 6;
 
-    //Summary
+    //2.Summary
     const count = report.groups.length;
     heading("2. Summary");
     style(11);
@@ -112,7 +126,55 @@ export function downloadReportPdf(report){
     const lines = doc.splitTextToSize(summary , WIDTH);
     doc.text(lines,MARGIN,y+1);
 
-    // 15.2: copy groups, original files and skipped files go here
+    y += lines.length * 5.5 + 5;
+
+    let section = 3;
+
+    //3.Copy Groups
+    if(count>0){
+        heading(`${section++}. Copy groups`);
+        report.groups.forEach((g,i) => {
+            style(10.5);
+            const names = doc.splitTextToSize(`Files: ${g.files.map((f)=> f.label).join(", ")}`, WIDTH);
+            need(8 + names.length * 5 + ROW_H *2);  // title + names + 2 table rows stay together
+
+            style(11,true)
+            doc.text(`Group ${i+1} (highest ${g.highest}%)`, MARGIN, y+1);
+            y += 6;
+            style(10.5);
+            doc.text(names,MARGIN,y);
+            y += names.length * 5 + 1;
+
+            table(
+                ["#", "File A", "File B", "Similarity"],
+                g.pairs.map((p, n) => [n + 1, p.a, p.b, `${p.score}%`]),
+                [{ w : 12, align : "right" }, { w : 64 }, { w : 64 }, { w : 30, align : "right" }]
+            );
+        });
+    }
+
+    //Files that look original
+    if(report.clean.length > 0){
+        heading(`${section++}. Files that look original`);
+        table(
+            ["#", "File", "Best match"],
+            report.clean.map((f, n) => [n + 1, f.label, `${f.bestScore}%`]),
+            [{ w : 12, align : "right" }, { w : 128 }, { w : 30, align : "right" }]
+        );
+    }
+
+    //Skipped files
+    if(report.skipped.length > 0){
+        heading(`${section}. Skipped files`);
+        table(
+            ["#", "File", "Reason"],
+            report.skipped.map((f, n) => [n + 1, f.name, f.reason]),
+            [{ w : 12, align : "right" }, { w : 98 }, { w : 60 }]
+        );
+    }
+
+    // 15.3: page numbers go here
+
 
     // "CO3265 Lab 3" -> "CO3265-Lab-3-report.pdf"
     const fileName = report.name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "codecatch";
