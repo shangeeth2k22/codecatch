@@ -6,6 +6,7 @@ import dotenv from "dotenv";
 import authRoutes from "./routes/auth.js";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
 import comparisonRoutes from "./routes/comparisonRoutes.js"
+import pairRoutes from "./routes/pairRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -17,6 +18,7 @@ app.use(express.json());
 app.get("/api/health" , (req,res)=> res.json({status : "ok"}));
 app.use("/api/auth", authRoutes);
 app.use("/api/comparisons", comparisonRoutes);
+app.use("/api/pairs",pairRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
