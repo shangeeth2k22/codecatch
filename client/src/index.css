@@ -13,6 +13,8 @@
     --color-clear : #2C7A52;
     --color-clear-light : #E3EFEA;
     --color-alert-light : #FBE7E5;
+    --color-match : #FEF3C7;
+    --color-match-strong : #FCD34D;
 
     --font-sans : "Inter", system-ui, sans-serif;
     --font-mono : "JetBrains Mono" , monospace;
