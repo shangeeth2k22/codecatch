@@ -1,5 +1,5 @@
 import { K } from "./fingerprint.js";
-const MIN_PIECES= 6;  //A block must be at least 6 pieces (= 10 tokens, about one line of code).
+const MIN_PIECES= 10;  // A block must be at least 10 pieces (= 14 tokens), so a short common line is not a "match".
 
 //compare: how similar are two files? (0 to 100 %)
 //Jaccard score = shared hashes / all different hashes x 100
