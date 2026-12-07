@@ -35,7 +35,7 @@ export default function upload(req,res,next){
                 return res.status(400).json({message : 'Send the files in a field called "files"'});
             }
 
-            return res.status(400).json({messsage : err.message});
+            return res.status(400).json({message : err.message});
         }
         next(err);
     });

@@ -10,6 +10,7 @@ import pairRoutes from "./routes/pairRoutes.js";
 
 dotenv.config();
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(helmet());
 app.use(cors({origin: process.env.CLIENT_URL}));
@@ -29,4 +30,7 @@ mongoose
     console.log("MongoDB connected");
     app.listen(process.env.PORT , ()=> console.log(`Server on port ${process.env.PORT}`));
    })
-   .catch((err)=> console.log("MongoDB error:" , err.message));
+   .catch((err)=> {
+      console.log("MongoDB error:" , err.message);
+      process.exit(1);
+   } );
