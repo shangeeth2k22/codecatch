@@ -4,6 +4,7 @@ import TopBar from "../components/TopBar";
 import chevronRight from "../assets/chevron-right.svg";
 import searchIcon from "../assets/search.svg";
 import api from "../api/client";
+import Spinner from "../components/Spinner";
 
 // One pair: click → side-by-side
 function PairRow({ pair , threshold }){
@@ -160,9 +161,7 @@ export default function AllPairs(){
                 <Link to={`/c/${id}`} className="self-start text-sm font-medium text-primary hover:text-primary-dark ">
                      ‹ Report
                 </Link>
-                <p className={error ? "text-alert font-medium" : "text-muted"}>
-                    {error || "Loading..."}
-                </p>
+                                {error ? <p className="text-alert font-medium">{error}</p> : <Spinner />}
              </main>
         </div>
     )
@@ -307,7 +306,7 @@ export default function AllPairs(){
                         {filesError ? (
                             <p className="px-3 py-6 text-center text-alert font-medium">{filesError}</p>
                         ) : !files ? (
-                            <p className="px-3 py-6 text-center text-muted">Loading...</p>
+                            <Spinner />
                         ) : shownFiles.length === 0 ? (
                             <p className="px-3 py-6 text-center text-muted">No files match.</p>
                         ) : (

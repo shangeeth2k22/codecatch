@@ -11,6 +11,7 @@ import trashIcon from "../assets/trash.svg";
 import editIcon from "../assets/edit.svg";
 import chevronDown from "../assets/chevron-down.svg";
 import chevronRight from "../assets/chevron-right.svg";
+import Spinner from "../components/Spinner";
 
 const GREEN_PREVIEW = 8;
 const PAIR_PREVIEW =  5;
@@ -488,9 +489,7 @@ export default function Report(){
           <Link to="/" className="self-start text-sm font-medium text-primary hover:text-primary-dark">
             ‹ Home
           </Link>
-          <p className={error ? "text-alert font-medium" : "text-muted"}>
-            {error || "Loading..."}
-          </p>
+          {error ? <p className="text-alert font-medium">{error}</p> : <Spinner />}
         </main>
       </div>
     )

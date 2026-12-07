@@ -4,6 +4,7 @@ import TopBar from "../components/TopBar";
 import chevronLeft from "../assets/chevron-left.svg";
 import chevronRightWhite from "../assets/chevron-right-white.svg";
 import api from "../api/client";
+import Spinner from "../components/Spinner";
 
 //Is this line inside block b?
 function inBlock( b, side, num){
@@ -130,9 +131,7 @@ export default function SideBySide(){
                     <Link to="/" className="self-start text-sm font-medium text-primary hover:text-primary-dark">
                         ‹ Home
                     </Link>
-                    <p className={error ? "text-alert font-medium" : "text-muted"}>
-                        {error || "Loading..."}
-                    </p>
+                    {error ? <p className="text-alert font-medium">{error}</p> : <Spinner />}
                 </main>
             </div>
         );
