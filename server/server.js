@@ -28,9 +28,15 @@ mongoose
    .connect(process.env.MONGO_URI)
    .then(()=>{
     console.log("MongoDB connected");
-    app.listen(process.env.PORT , ()=> console.log(`Server on port ${process.env.PORT}`));
    })
    .catch((err)=> {
       console.log("MongoDB error:" , err.message);
       process.exit(1);
    } );
+
+// On Vercel, Vercel runs the app itself (VERCEL is set automatically there).
+if(!process.env.VERCEL){
+   app.listen(process.env.PORT , () => console.log(`Server on port ${process.env.PORT}`) );
+}
+
+export default app;
