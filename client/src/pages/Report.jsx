@@ -145,7 +145,7 @@ function GroupRow({ group , defaultOpen}){
           <span className="flex-1 min-w-0 text-base font-semibold" title={allNames}>
             {names}
             {extraNames > 0 && (
-              <span className="text-muted font-normal"> + {extraNames} more</span>
+              <span className="text-muted font-normal whitespace-nowrap"> + {extraNames} more</span>
             )}
           </span>
           <span className="text-lg font-bold text-alert">{group.highest}%</span>
