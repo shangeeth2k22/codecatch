@@ -182,8 +182,15 @@ export default function NewComparison() {
                                 <span className="w-[60px] h-[60px] rounded-[18px] bg-primary-light flex items-center justify-center">
                                     <img src={uploadIcon} alt="" className="w-7 h-7" />
                                 </span>
-                                <span className="text-lg  font-semibold">
-                                    {uploading ? "Uploading..." : "Drop your ZIP or code files"}
+                                <span className="text-lg font-semibold">
+                                    {uploading ? (
+                                        "Uploading..."
+                                    ) : (
+                                        <>
+                                            <span className="md:hidden">Choose your ZIP or code files</span>
+                                            <span className="hidden md:inline">Drop your ZIP or code files</span>
+                                        </>
+                                    )}
                                 </span>
                                 <button
                                     type ="button"
@@ -260,7 +267,7 @@ export default function NewComparison() {
                                 aria-expanded={showStarter}
                                 className="self-start min-h-11 flex items-center gap-2 text-primary text-[15px] font-semibold hover:text-primary-dark"
                             >
-                                <img src={plusPurpleIcon} alt="" className="w-4 h-4" />
+                                <img src={plusPurpleIcon} alt="" className={`w-4 h-4 transition-transform ${showStarter ? "rotate-45" :""}`}  />
                                 Add starter code (optional)
                             </button>
 

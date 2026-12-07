@@ -151,6 +151,12 @@ export default function AllPairs(){
        setPage(1);
     }
 
+     // Change page, then jump back to the top of the list
+     function goToPage(n){
+        setPage(n);
+        window.scrollTo({top : 0 , behavior : "smooth"});
+     }
+
     // First load, or it failed
     if(error || !data){
        return(
@@ -279,7 +285,7 @@ export default function AllPairs(){
                     <div className="flex items-center justify-center gap-3">
                         <button
                             type = "button"
-                            onClick={() => setPage(page-1)}
+                            onClick={() => goToPage(page-1)}
                             disabled={page === 1}
                             className="h-10 px-4 rounded-full border border-line bg-surface text-primary text-sm font-semibold hover:bg-primary-light transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                         >
@@ -290,7 +296,7 @@ export default function AllPairs(){
                         </span>
                         <button
                             type = "button"
-                            onClick={() => setPage(page + 1)}
+                            onClick={() => goToPage(page + 1)}
                             disabled={page === data.pages}
                             className="h-10 px-4 rounded-full border border-line bg-surface text-primary text-sm font-semibold hover:bg-primary-light transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                         >

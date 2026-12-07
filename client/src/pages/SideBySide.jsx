@@ -172,7 +172,7 @@ export default function SideBySide(){
                         >
                             ‹ Report
                         </Link>
-                        <h1 className="text-[28px] font-bold tracking-tight break-words">
+                        <h1 className="text-[22px] sm:text-[28px] font-bold tracking-tight break-words">
                             {data.a.label} <span className="text-muted font-normal">↔</span> {data.b.label}
                         </h1>
                     </div>

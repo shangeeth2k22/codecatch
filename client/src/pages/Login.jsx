@@ -68,7 +68,7 @@ export default function Login(){
 
                     <div className="text-center flex flex-col gap-2">
                         <h1 className="text-[32px] font-semibold tracking-tight">Welcome back</h1>
-                        <p className="text-muted">Log in to CodeCatch to check your code.</p>
+                        <p className="text-muted text-balance">Log in to CodeCatch to check your code.</p>
                     </div>
 
                     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">

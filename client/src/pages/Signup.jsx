@@ -77,7 +77,7 @@ export default function Signup(){
                 <div className="w-full bg-surface rounded-2xl shadow-soft px-8 py-9 flex flex-col gap-6">
                     {/*Title Card*/}
                     <div className="text-center flex flex-col gap-2">
-                        <h1 className="text-[32px] font-semibold tracking-tight">Create your account</h1>
+                        <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-tight">Create your account</h1>
                         <p className="text-muted">Start catching copied code in seconds.</p>
                     </div>
 

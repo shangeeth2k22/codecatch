@@ -297,6 +297,7 @@ export const listFiles = async (req,res,next) => {
             .select("label bestScore bestMatch")
             .populate("bestMatch","label")
             .sort({ bestScore : -1 , label : 1})
+            .collation({locale : "en" , numericOrdering : true})
             .lean();
 
         res.json({
