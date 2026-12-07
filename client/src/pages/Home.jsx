@@ -83,8 +83,7 @@ export default function Home(){
                 const res = await api.get("/comparisons");
                 setComparisons(res.data);
             }
-            catch(err){
-                setError("Couldn't load your comparisons. Refresh to try again");
+            catch{
             }
         }
         load();
