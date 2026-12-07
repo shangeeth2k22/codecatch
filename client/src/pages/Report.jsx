@@ -11,7 +11,6 @@ import trashIcon from "../assets/trash.svg";
 import editIcon from "../assets/edit.svg";
 import chevronDown from "../assets/chevron-down.svg";
 import chevronRight from "../assets/chevron-right.svg";
-import { downloadReportPdf } from "../utils/reportPdf";
 
 const GREEN_PREVIEW = 8;
 
@@ -414,6 +413,8 @@ export default function Report(){
   const [report , setReport] = useState(null);
   const [error , setError] = useState("");
   const [confirmDelete , setConfirmDelete] = useState(false);
+  const [downloading , setDownloading] = useState(false);
+  const [pdfError , setPdfError] = useState("");
   const navigate = useNavigate();
 
   useEffect(()=>{
@@ -433,6 +434,22 @@ export default function Report(){
   async function changeThreshold(value){
     const res = await api.patch(`/comparisons/${id}/threshold`, { threshold : value});
     setReport(res.data);
+  }
+
+  // Load jsPDF only when the button is clicked, then make the PDF
+  async function downloadPdf(){
+    setDownloading(true);
+    setPdfError("");
+    try{
+      const { downloadReportPdf } = await import("../utils/reportPdf");
+      downloadReportPdf(report);
+    }
+    catch{
+      setPdfError("Couldn't make the PDF. Try again.");
+    }
+    finally{
+      setDownloading(false);
+    }
   }
 
   async function deleteComparison(){
@@ -479,8 +496,9 @@ export default function Report(){
               type ="button"
               aria-label = "Download PDF"
               title = "Download PDF"
-              onClick={() => downloadReportPdf(report)}
-              className="w-11 h-11 rounded-full border border-line bg-surface flex items-center justify-center hover:bg-primary-light transition-colors"
+              onClick={downloadPdf}
+              disabled={downloading}
+              className="w-11 h-11 rounded-full border border-line bg-surface flex items-center justify-center hover:bg-primary-light transition-colors disabled:opacity-50"
             >
               <img src={downloadIcon} alt="" className="w-[18px] h-[18px]" />
             </button>
@@ -496,6 +514,12 @@ export default function Report(){
             </button>
           </div>
         </div>
+
+        {(downloading || pdfError) && (
+          <p className={`-mt-2 text-sm ${pdfError ? "text-alert font-medium" : "text-muted"}`}>
+            {pdfError || "Making PDF..."}
+          </p>
+        )}
 
         <ResultBanner report={report} onThreshold={changeThreshold} />
 

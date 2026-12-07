@@ -173,7 +173,13 @@ export function downloadReportPdf(report){
         );
     }
 
-    // 15.3: page numbers go here
+    //Footer on every page: "Page 1 of 3"
+    const pages = doc.getNumberOfPages();
+    for(let p = 1; p <= pages ; p++){
+        doc.setPage(p);
+        style(9.5);
+        doc.text(`Page ${p} of ${pages}`, PAGE_W / 2, PAGE_H - 12, { align : "center"});
+    }
 
 
     // "CO3265 Lab 3" -> "CO3265-Lab-3-report.pdf"
