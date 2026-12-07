@@ -11,6 +11,8 @@ import ThresholdSlider from "../components/ThresholdSlider";
 
 const ACCEPT = ".zip,.cpp,.cc,.h,.hpp,.java,.py";
 
+const MAX_UPLOAD = 4 * 1024 * 1024; // 4 MB, same as the server
+
 // " · 2 non-code files skipped" (or nothing)
 function skippedNote(skipped){
     if(skipped.length === 0){
@@ -39,6 +41,14 @@ export default function NewComparison() {
         if(files.length === 0){
             return;
         }
+
+        // Check the size here first: on Vercel, anything over 4.5 MB never reaches our server
+        const total = files.reduce((sum, f) => sum + f.size, 0);
+        if(total > MAX_UPLOAD){
+            setUploadError("Upload is too big (max 4 MB in total)");
+            return;
+        }
+
         const formData = new FormData();
         files.forEach((f) => formData.append("files",f));
 
@@ -200,7 +210,7 @@ export default function NewComparison() {
                                 >
                                     Browse
                                 </button>
-                                <span className="text-[13px] text-muted">C++ · Java · Python</span>
+                                <span className="text-[13px] text-muted">C++ · Java · Python · max 4 MB</span>
 
                                 {/* The real file picker : hidden, opened by Browse*/}
                                 <input

@@ -1,12 +1,11 @@
 import multer from "multer";
 
 const MB = 1024 * 1024;
-const MAX_TOTAL = 21 * MB; // 20 MB + a little room for the form data
-
+const MAX_TOTAL = 4 * MB; // Vercel stops anything over 4.5 MB 
 const multerUpload = multer({
     storage : multer.memoryStorage(),
     limits : {
-        fileSize : 20 * MB,
+        fileSize : 4 * MB,
         files : 200
     },
 }).array("files");
@@ -14,7 +13,7 @@ const multerUpload = multer({
 export default function upload(req,res,next){
     const size = Number(req.headers["content-length"] || 0);
     if(size > MAX_TOTAL){
-        return res.status(413).json({message : "Upload is too big (max 20 MB in total)"});
+        return res.status(413).json({message : "Upload is too big (max 4 MB in total)"});
     }
 
     multerUpload(req,res,(err)=>{
@@ -24,7 +23,7 @@ export default function upload(req,res,next){
 
         if(err instanceof multer.MulterError){
             if(err.code === "LIMIT_FILE_SIZE"){
-                return res.status(413).json({message : "File is too big (max 20 MB)"});
+                return res.status(413).json({message : "File is too big (max 4 MB)"});
             }
 
             if(err.code === "LIMIT_FILE_COUNT"){
