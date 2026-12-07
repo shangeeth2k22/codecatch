@@ -7,12 +7,14 @@ import NewComparison from "./pages/NewComparison";
 import Report from "./pages/Report";
 import AllPairs from "./pages/AllPairs";
 import SideBySide from "./pages/SideBySide";
+import Privacy from "./pages/Privacy";
 
 export default function App(){
   return(
     <Routes>
       <Route path="/login" element = {<Login />} />
       <Route path="/signup" element = {<Signup />} />
+      <Route path="/privacy" element = {<Privacy />} />
       <Route path="/" 
         element = {
           <ProtectedRoute>
