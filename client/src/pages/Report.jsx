@@ -13,6 +13,7 @@ import chevronDown from "../assets/chevron-down.svg";
 import chevronRight from "../assets/chevron-right.svg";
 
 const GREEN_PREVIEW = 8;
+const PAIR_PREVIEW =  5;
 
 // Big red or green box at the top
 function ResultBanner({report , onThreshold}){
@@ -123,6 +124,9 @@ function ResultBanner({report , onThreshold}){
 // One red copy group: click to open/close its pairs
 function GroupRow({ group , defaultOpen}){
   const [open , setOpen ] = useState(defaultOpen);
+  const [showAll , setShowAll] = useState(false);
+  const shown = showAll ? group.pairs : group.pairs.slice(0,PAIR_PREVIEW);
+  const hidden = group.pairs.length - PAIR_PREVIEW;
   const names = group.files.map((f) => f.label).join(", ");
 
   return(
@@ -145,7 +149,7 @@ function GroupRow({ group , defaultOpen}){
 
       {open && (
         <div className="px-3 pb-3 flex flex-col gap-1">
-          {group.pairs.map((p) => (
+          {shown.map((p) => (
             <Link
               key = {p.id}
               to = {`/pair/${p.id}`}
@@ -160,6 +164,16 @@ function GroupRow({ group , defaultOpen}){
                 </span>
             </Link>
           ))}
+
+          {hidden > 0 && (
+            <button
+                type = "button"
+                onClick={() => setShowAll(!showAll)}
+                className="min-h-11 rounded-xl text-[15px] font-semibold text-primary hover:bg-primary-light transition-colors items-center justify-center"
+            >
+              {showAll ? "Show fewer" : `Show all ${group.pairs.length} pairs`}
+            </button>
+          )}
             
         </div>
       )}
