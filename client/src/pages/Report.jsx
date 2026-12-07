@@ -14,6 +14,7 @@ import chevronRight from "../assets/chevron-right.svg";
 
 const GREEN_PREVIEW = 8;
 const PAIR_PREVIEW =  5;
+const NAME_PREVIEW = 3;
 
 // Big red or green box at the top
 function ResultBanner({report , onThreshold}){
@@ -127,7 +128,9 @@ function GroupRow({ group , defaultOpen}){
   const [showAll , setShowAll] = useState(false);
   const shown = showAll ? group.pairs : group.pairs.slice(0,PAIR_PREVIEW);
   const hidden = group.pairs.length - PAIR_PREVIEW;
-  const names = group.files.map((f) => f.label).join(", ");
+  const allNames = group.files.map((f) => f.label).join(", ");
+  const names = group.files.slice(0,NAME_PREVIEW).map((f) => f.label).join(", ");
+  const extraNames = group.files.length - NAME_PREVIEW;
 
   return(
     <div className="bg-surface rounded-2xl shadow-soft overflow-hidden">
@@ -138,7 +141,12 @@ function GroupRow({ group , defaultOpen}){
         className="w-full text-left px-5 py-[18px] flex items-center gap-3.5"
       >
           <span className="w-2.5 h-2.5 rounded-full bg-alert shrink-0"  />
-          <span className="flex-1 min-w-0 text-base font-semibold">{names}</span>
+          <span className="flex-1 min-w-0 text-base font-semibold" title={allNames}>
+            {names}
+            {extraNames > 0 && (
+              <span className="text-muted font-normal"> + {extraNames}</span>
+            )}
+          </span>
           <span className="text-lg font-bold text-alert">{group.highest}%</span>
           <img 
             src={chevronDown}
